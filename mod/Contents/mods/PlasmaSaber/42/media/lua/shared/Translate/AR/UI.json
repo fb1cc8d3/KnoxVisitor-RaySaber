@@ -1,0 +1,7 @@
+{
+    "UI_PSB_ModOptions": "Knox Ray Saber",
+    "UI_PSB_KeyToggle": "Encender / apagar el sable",
+    "UI_PSB_KeyToggle_tooltip": "Enciende o apaga el sable de rayos que empuñas.",
+    "UI_PSB_HumVolume": "Volumen del zumbido de la hoja",
+    "UI_PSB_HumVolume_tooltip": "Zumbido de fondo de la hoja encendida. 100 = normal, 0 = apagado. Solo cambia lo que oyes tú, no lo que oyen los demás jugadores."
+}

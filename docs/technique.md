@@ -289,9 +289,9 @@ activée (⏳ pas testé en jeu).
 ## Langues
 
 - Une phrase absente dans la langue du joueur reste en anglais (`Translator.forLanguageStack`).
-- L'espagnol du Mexique et du Chili (`ES_MX`, `ES_CL`) ne reprend pas `ES` tout seul : la langue de secours d'une
-  langue est la clé `base` de son `language.json` (`LanguageFile`), et ces deux langues n'en ont pas. D'où la copie
-  de `ES` dans `ES_MX` et `ES_CL`. Le russe n'est pas copié en ukrainien ni le chinois simplifié en chinois
+- L'espagnol du Mexique, du Chili et d'Argentine (`ES_MX`, `ES_CL`, `AR`) ne reprend pas `ES` tout seul : la langue de secours d'une
+  langue est la clé `base` de son `language.json` (`LanguageFile`), et ces trois langues n'en ont pas. D'où la copie
+  de `ES` dans `ES_MX`, `ES_CL` et `AR`. Le russe n'est pas copié en ukrainien ni le chinois simplifié en chinois
   traditionnel.
 - `Mod.json` traduit la description dans la liste des mods (`Translator.readModTranslation`, appelé par
   `ChooseGameInfo.readModInfoAux`) ; sans clé `name`, le nom reste « Knox Ray Saber ». Un `language.json` dans un

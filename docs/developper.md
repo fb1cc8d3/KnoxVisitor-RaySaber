@@ -137,7 +137,7 @@ le bandeau entre `<!-- KNOX-SERIES:START -->` et `<!-- KNOX-SERIES:END -->` ne s
 |---|---|---|
 | Anglais | EN | `media/lua/shared/Translate/EN/` (`ContextMenu`, `IG_UI`, `ItemName`, `Recipes`, `Sandbox`, `Tooltip`, `UI`) |
 | Français | FR | `media/lua/shared/Translate/FR/` (mêmes fichiers, plus `Mod.json`) |
-| Espagnol | ES, ES_MX, ES_CL | `media/lua/shared/Translate/ES/`, copié tel quel dans `ES_MX/` et `ES_CL/` ; plus `Mod.json` |
+| Espagnol | ES, ES_MX, ES_CL, AR | `media/lua/shared/Translate/ES/`, copié tel quel dans `ES_MX/`, `ES_CL/` et `AR/` ; plus `Mod.json` |
 | Portugais du Brésil | PTBR | `media/lua/shared/Translate/PTBR/` ; plus `Mod.json` |
 | Russe | RU | `media/lua/shared/Translate/RU/` ; plus `Mod.json` |
 | Chinois simplifié | CN | `media/lua/shared/Translate/CN/` ; plus `Mod.json` |

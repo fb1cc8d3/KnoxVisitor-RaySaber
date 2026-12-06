@@ -482,8 +482,8 @@ local function readJson(lang, name)
   assert(n > 0, lang .. "/" .. name .. ".json vide")
   return t
 end
--- Langues livrées (décembre 2026) : EN, FR, puis ES (copié dans ES_MX et ES_CL), PTBR, RU, CN.
-local LANGS = { "FR", "ES", "ES_MX", "ES_CL", "PTBR", "RU", "CN" }
+-- Langues livrées (décembre 2026) : EN, FR, puis ES (copié dans ES_MX, ES_CL et AR), PTBR, RU, CN.
+local LANGS = { "FR", "ES", "ES_MX", "ES_CL", "AR", "PTBR", "RU", "CN" }
 local expected = {
   EN = { ItemName = { ["PlasmaSaber.PlasmaSaber"] = "Ray Saber", ["PlasmaSaber.SaberCell"] = "Ray Saber Cell" },
          Recipes = { PSB_AssembleSaber = "Assemble Ray Saber", PSB_MakeSaberCell = "Make Ray Saber Cell" },
@@ -547,5 +547,5 @@ for _, f in ipairs({ "shared/PlasmaSaber/PSB_Core.lua", "shared/TimedActions/Pla
     for s in code:gmatch("'[^']*'") do assert(not s:find("[\128-\255]"), f .. ":" .. n .. " chaîne non ASCII " .. s) end
   end
 end
-print("  ok : noms Ray Saber / Sabre à rayons (objets, recettes, menu du chargeur, options), plus de « plasma », FR = EN, mêmes clés en ES, ES_MX, ES_CL, PTBR, RU et CN avec le nom « Knox Ray Saber », vouvoiement, identifiants gardés, chaînes Lua ASCII")
+print("  ok : noms Ray Saber / Sabre à rayons (objets, recettes, menu du chargeur, options), plus de « plasma », FR = EN, mêmes clés en ES, ES_MX, ES_CL, AR, PTBR, RU et CN avec le nom « Knox Ray Saber », vouvoiement, identifiants gardés, chaînes Lua ASCII")
 print("ALL OK")

@@ -1,0 +1,13 @@
+{
+    "Sandbox_PlasmaSaber": "Knox Ray Saber",
+    "Sandbox_PlasmaSaber_OneHitKill": "Un golpe con la hoja encendida mata a un zombi",
+    "Sandbox_PlasmaSaber_OneHitKill_tooltip": "Un golpe que acierta con la hoja encendida mata al zombi, sea cual sea su salud (hasta 3 zombis por tajo). La empuñadura apagada sigue siendo débil. Desactivado: la hoja encendida hace su daño normal.",
+    "Sandbox_PlasmaSaber_CellLifeMinutes": "Duración de la célula (minutos de juego)",
+    "Sandbox_PlasmaSaber_CellLifeMinutes_tooltip": "Cuántos minutos de juego dura una célula llena con la hoja encendida, sin golpear. 240 = 4 horas de juego (15 minutos reales con la duración del día por defecto).",
+    "Sandbox_PlasmaSaber_HitCost": "Carga usada por golpe (%%)",
+    "Sandbox_PlasmaSaber_HitCost_tooltip": "Parte de la célula que gasta cada golpe que acierta con la hoja encendida. 0.5 = 200 golpes por célula.",
+    "Sandbox_PlasmaSaber_DamageMultiplier": "Multiplicador de daño del sable",
+    "Sandbox_PlasmaSaber_DamageMultiplier_tooltip": "Multiplica el daño de la hoja encendida. 1 = normal. Con \"Un golpe con la hoja encendida mata a un zombi\", no cambia nada contra los zombis.",
+    "Sandbox_PlasmaSaber_LootMultiplier": "Multiplicador de botín del sable",
+    "Sandbox_PlasmaSaber_LootMultiplier_tooltip": "Multiplica la frecuencia con la que se encuentran el sable y sus células. 0 = nunca, 1 = normal."
+}

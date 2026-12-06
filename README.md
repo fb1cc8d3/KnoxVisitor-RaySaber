@@ -11,7 +11,7 @@ This mod adds the **Ray Saber**, a two-handed weapon you find or build. Lit, one
 lights up your surroundings; unlit, it is just a metal hilt. It runs on a **Ray Saber Cell** that you recharge on
 the game's *Car Battery Charger*.
 
-Version **0.2.6** · Build 42.22+ · single player · multiplayer in testing · 6 languages · Mod ID `PlasmaSaber` · Workshop: [3851404615](https://steamcommunity.com/sharedfiles/filedetails/?id=3851404615)
+Version **0.2.7** · Build 42.22+ · single player · multiplayer in testing · 6 languages · Mod ID `PlasmaSaber` · Workshop: [3851404615](https://steamcommunity.com/sharedfiles/filedetails/?id=3851404615)
 
 <!-- in-game animation: coming -->
 
@@ -261,9 +261,9 @@ K-7. All known issues: [docs/technique.md](docs/technique.md#limites-connues); t
 
 ## Languages
 
-English, French, Spanish (also for Mexico and Chile), Brazilian Portuguese, Russian, Simplified Chinese. The last
-four are AI translations: corrections welcome. A missing line stays in English. In Chinese, the game's font lacks
-some simplified characters: a few do not show, just like in the game's own text.
+English, French, Spanish (also for Mexico, Chile and Argentina), Brazilian Portuguese, Russian, Simplified Chinese.
+The last four are AI translations: corrections welcome. A missing line stays in English. In Chinese, the game's font
+lacks some simplified characters: a few do not show, just like in the game's own text.
 
 ## FAQ
 

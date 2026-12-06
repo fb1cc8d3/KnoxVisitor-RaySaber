@@ -2,6 +2,23 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.2.7 — 2026-12-06
+
+**L'espagnol aussi pour l'Argentine.** Un joueur dont le jeu est en espagnol d'Argentine voyait le mod en anglais. La
+langue « Español (Argentina) » du jeu (`AR`) ne reprend pas l'espagnol d'elle-même : son `language.json` n'a pas de
+clé `base`, comme `ES_MX` et `ES_CL`, que le mod recopie déjà. Il manquait le dossier `AR`. Trouvé par pz-modkit
+(`check_translations`), corrigé par son outil `fix_translations`. Rien d'autre ne change, ni dans le monde ni dans une
+partie en cours.
+
+- `Translate/AR/` : copie exacte de `ES` (8 fichiers), comme `ES_MX` et `ES_CL`.
+- `dev/test_saber.lua` : `AR` dans les langues contrôlées (mêmes clés, nom « Knox Ray Saber »).
+- README (langues), `docs/technique.md`, `docs/developper.md`, `docs/sources.md`, `workshop.txt`.
+
+**Tests** :
+
+- Hors jeu ✅ : `dev/test_saber.lua` passe.
+- En jeu ⏳ : pas encore essayé avec un jeu en espagnol d'Argentine.
+
 ## 0.2.6 — 2026-12-05
 
 **Essai multijoueur local réel du 05/12/2026 (matin)**, avec la 0.2.5 : serveur dédié local et deux jeux sur un même

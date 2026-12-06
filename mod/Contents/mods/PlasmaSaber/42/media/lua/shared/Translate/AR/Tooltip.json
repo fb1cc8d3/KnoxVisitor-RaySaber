@@ -1,0 +1,5 @@
+{
+    "Tooltip_PSB_PlasmaSaber": "Montado a partir de los sables de rayos de las portadas pulp de los años 50. Encendido, la carne muerta se deshace a su paso: un golpe mata a un zombi (opción de mundo abierto). Apagado, solo es un tubo de metal.<br>Funciona con una célula de sable: clic derecho para insertarla o quitarla.<br>Para encenderlo: clic derecho mientras lo empuñas, o pulsa la tecla elegida en Opciones > Mods.",
+    "Tooltip_PSB_SaberCell": "Alimenta el sable de rayos.<br>Se recarga en el cargador de batería de coche, con un generador o la red eléctrica: 6 horas de juego para una carga completa.",
+    "Tooltip_PSB_NeedCell": "Necesitas una célula de sable de rayos en tu inventario."
+}

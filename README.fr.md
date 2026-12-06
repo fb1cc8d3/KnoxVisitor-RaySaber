@@ -11,7 +11,7 @@ Ce mod ajoute le **Sabre à rayons**, une arme à deux mains à trouver ou à fa
 zombie et la lame éclaire autour de vous ; éteint, ce n'est qu'une poignée en métal. Il marche avec une **Cellule de
 sabre à rayons**, que vous rechargez sur le *Chargeur de batterie* du jeu.
 
-Version **0.2.6** · Build 42.22+ · solo · multijoueur en test · 6 langues · Mod ID `PlasmaSaber` · Workshop : [3851404615](https://steamcommunity.com/sharedfiles/filedetails/?id=3851404615)
+Version **0.2.7** · Build 42.22+ · solo · multijoueur en test · 6 langues · Mod ID `PlasmaSaber` · Workshop : [3851404615](https://steamcommunity.com/sharedfiles/filedetails/?id=3851404615)
 
 <!-- in-game animation: coming -->
 
@@ -269,10 +269,10 @@ essais : [docs/essais.md](docs/essais.md).
 
 ## Langues
 
-Anglais, français, espagnol (aussi pour le Mexique et le Chili), portugais du Brésil, russe, chinois simplifié. Les
-quatre dernières sont traduites par IA : corrections bienvenues. Une phrase qui manque reste en anglais. En
-chinois, la police du jeu n'a pas tous les caractères simplifiés : certains ne s'affichent pas, comme dans les
-textes du jeu.
+Anglais, français, espagnol (aussi pour le Mexique, le Chili et l'Argentine), portugais du Brésil, russe, chinois
+simplifié. Les quatre dernières sont traduites par IA : corrections bienvenues. Une phrase qui manque reste en
+anglais. En chinois, la police du jeu n'a pas tous les caractères simplifiés : certains ne s'affichent pas, comme dans
+les textes du jeu.
 
 ## Questions fréquentes
 

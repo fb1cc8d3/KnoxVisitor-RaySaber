@@ -1,0 +1,8 @@
+{
+    "IGUI_PSB_NoCell": "Sin célula",
+    "IGUI_PSB_EmptyCell": "Célula vacía",
+    "IGUI_PSB_Charge": "Célula:",
+    "IGUI_PSB_LowCell": "Célula baja",
+    "IGUI_PSB_Depleted": "Célula agotada",
+    "IGUI_PSB_NotInHand": "Primero empuña el sable"
+}

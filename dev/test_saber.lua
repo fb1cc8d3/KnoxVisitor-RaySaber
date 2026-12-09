@@ -365,6 +365,34 @@ assert(not rz.dead and math.abs(rz:getHealth() - float(3.2)) < 1e-6, "client: he
 assert(PlasmaSaber.getCharge(saber) == charge0, "no drain on a client")
 CLIENT = false; isClient = realIsClient
 print("  ok : client : santé rendue, aucune consommation")
+print("== multijoueur, sur le serveur : le tueur reçoit son nombre de zombies tués (0.2.8)")
+-- Le serveur compte le zombie dans les tués (le jeu, quand il tue) ; le jeu du joueur, lui, ne le voit qu'à la
+-- connexion : le mod lui envoie le compte. Banc de pz-modkit du 09/12/2026 : 3 sur le serveur, 1 chez le joueur.
+local sent = {}
+local realIsServer, realSend = isServer, sendServerCommand
+isServer = function() return true end
+sendServerCommand = function(p, module, command, args) table.insert(sent, { p = p, m = module, c = command, a = args }) end
+player.kills = 4
+function player:getZombieKills() return self.kills end
+function player:setZombieKills(n) self.kills = n end
+local sz = Zombie(2.4)
+fire("OnWeaponHitCharacter", player, sz, saber, 8.0)
+sz.h = 0; sz.dead = true; player.kills = 5   -- le jeu du serveur tue et compte
+tick()
+local k = nil
+for _, s in ipairs(sent) do if s.c == "kills" then k = s end end
+assert(k and k.p == player and k.m == "PlasmaSaber" and k.a.n == 5, "server sends the killer its kill count")
+sent = {}
+local sv = Zombie(2.4); fire("OnWeaponHitCharacter", player, sv, saber, 8.0); tick()   -- coup ignoré : pas de mort
+for _, s in ipairs(sent) do assert(s.c ~= "kills", "no kill, nothing sent") end
+isServer, sendServerCommand = realIsServer, realSend
+local me = { kills = 2 }
+function me:getZombieKills() return self.kills end
+function me:setZombieKills(n) self.kills = n end
+assert(PlasmaSaber.receiveKills(me, { n = 5 }) and me.kills == 5, "client takes the server count")
+assert(not PlasmaSaber.receiveKills(me, { n = 3 }) and me.kills == 5, "never lowered")
+assert(not PlasmaSaber.receiveKills(me, { n = "x" }) and not PlasmaSaber.receiveKills(nil, { n = 9 }), "bad input ignored")
+print("  ok : serveur : compte envoyé au tueur seulement si le zombie est mort ; joueur : compte repris, jamais en baisse")
 print("== option désactivée : la lame allumée fait ses dégâts normaux")
 SandboxVars.PlasmaSaber.OneHitKill = false
 assert(PlasmaSaber.oneHitKill() == false, "option off")

@@ -11,7 +11,7 @@ Ce mod ajoute le **Sabre à rayons**, une arme à deux mains à trouver ou à fa
 zombie et la lame éclaire autour de vous ; éteint, ce n'est qu'une poignée en métal. Il marche avec une **Cellule de
 sabre à rayons**, que vous rechargez sur le *Chargeur de batterie* du jeu.
 
-Version **0.2.7** · Build 42.22+ · solo · multijoueur en test · 6 langues · Mod ID `PlasmaSaber` · Workshop : [3851404615](https://steamcommunity.com/sharedfiles/filedetails/?id=3851404615)
+Version **0.2.8** · Build 42.22+ · solo · multijoueur en test · 6 langues · Mod ID `PlasmaSaber` · Workshop : [3851404615](https://steamcommunity.com/sharedfiles/filedetails/?id=3851404615)
 
 <!-- in-game animation: coming -->
 

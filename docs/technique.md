@@ -161,7 +161,14 @@ Vu en jeu (0.1.7 le 2026-11-29, 0.2.5 le 2026-12-04 : 6 zombies tués d'un coup 
    encore.
 5. Option désactivée : la lame allumée fait ses dégâts normaux (7 à 10, × *Multiplicateur de dégâts du sabre*).
    Avec l'option, ce multiplicateur ne change rien contre les zombies ; il compte encore contre les joueurs.
-6. Banc d'essai : `dev/test_saber.lua` (voir [essais.md](essais.md)).
+6. **Le compte du joueur en multijoueur (0.2.8)** : quand le jeu du joueur n'applique pas lui-même le coup, c'est
+   le serveur qui tue et compte le zombie (`getZombieKills()`) ; le jeu du joueur ne reçoit ce compte qu'à la
+   connexion (`ConnectedPacket`) : l'écran du personnage (« Zombies tués ») oubliait ces zombies jusqu'à la
+   reconnexion (banc pz-modkit du 2026-12-09, au milieu de 45 zombies : 3 sur le serveur, 1 chez le joueur ; en
+   20 coups ailleurs, le jeu comptait lui-même). À l'image suivante, si le zombie est mort, le serveur envoie
+   au tueur son compte (`PSB.sendKills`, commande `kills`) et son jeu le pose avec `setZombieKills` s'il est plus
+   grand (`PSB.receiveKills`, `PSB_Client.lua`). En solo, le jeu compte lui-même.
+7. Banc d'essai : `dev/test_saber.lua` (voir [essais.md](essais.md)).
 
 ## Consommation
 

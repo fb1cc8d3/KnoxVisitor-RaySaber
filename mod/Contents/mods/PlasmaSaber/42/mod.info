@@ -3,5 +3,5 @@ id=PlasmaSaber
 description=An energy saber with a glowing ray blade: one hit with the lit blade kills a zombie (sandbox option). It runs on a rechargeable cell: charge it on the vanilla car battery charger. Built after 1950s pulp covers. The visitors of the optional mod Knox Visitor carry the real thing.
 poster=poster.png
 icon=icon.png
-modversion=0.2.7
+modversion=0.2.8
 versionMin=42.22

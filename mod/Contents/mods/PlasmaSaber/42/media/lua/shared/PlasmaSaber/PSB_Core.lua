@@ -111,6 +111,29 @@ function PSB.sendCharge(character, saber)
     })
 end
 
+-- ---------------------------------------------------------------- zombies tués, envoyés au tueur (0.2.8)
+-- Quand le jeu du joueur n'applique pas lui-même le coup mortel (doom, plus bas), c'est le serveur qui tue et compte le
+-- zombie dans les tués du joueur.
+-- Le jeu du joueur ne compte que les zombies qu'il tue lui-même et ne reçoit le compte du serveur qu'à la connexion
+-- (ConnectedPacket) : sans cet envoi, l'écran du personnage (« Zombies tués ») oubliait les zombies tués au sabre
+-- jusqu'à la reconnexion. Essai sur le banc de pz-modkit du 09/12/2026, au milieu de 45 zombies : 3 tués sur le
+-- serveur, 1 chez le joueur.
+-- Serveur seulement : en solo, le jeu compte lui-même.
+PSB.CMD_KILLS = "kills"
+
+function PSB.sendKills(character)
+    if not isServer() or character == nil or not instanceof(character, "IsoPlayer") then return end
+    sendServerCommand(character, "PlasmaSaber", PSB.CMD_KILLS, { n = character:getZombieKills() })
+end
+
+-- Chez le tueur : le compte du serveur, jamais en baisse (le serveur compte tous les tués, le joueur une partie).
+function PSB.receiveKills(player, args)
+    local n = type(args) == "table" and tonumber(args.n) or nil
+    if player == nil or n == nil or n <= player:getZombieKills() then return false end
+    player:setZombieKills(n)
+    return true
+end
+
 -- Chez le porteur : la charge reçue du serveur, écrite dans son exemplaire du sabre (cherché aussi dans les sacs).
 function PSB.receiveCharge(player, args)
     local id = tonumber(args.id)
@@ -395,12 +418,12 @@ PSB.KILL_HEALTH = 0.0001
 local doomed = {}
 local doomedCount = 0
 
-local function doom(zombie)
+local function doom(zombie, attacker)
     local health = zombie:getHealth()
     if health <= PSB.KILL_HEALTH then return end -- déjà presque mort : rien à faire
     if doomed[zombie] == nil then -- deux coups avant le tick : on garde la santé d'avant le premier
         doomedCount = doomedCount + 1
-        doomed[zombie] = health
+        doomed[zombie] = { health = health, attacker = attacker }
     end
     zombie:setHealth(PSB.KILL_HEALTH)
     PSB.log(string.format("one-hit kill: health %.2f -> %.4f", health, zombie:getHealth()))
@@ -411,14 +434,16 @@ end
 local function restoreIgnored()
     if doomedCount == 0 then return end
     local list = {}
-    for zombie, health in pairs(doomed) do
-        table.insert(list, { zombie = zombie, health = health })
+    for zombie, d in pairs(doomed) do
+        table.insert(list, { zombie = zombie, health = d.health, attacker = d.attacker })
     end
     doomed = {}
     doomedCount = 0
     for _, e in ipairs(list) do
         local zombie = e.zombie
-        if not zombie:isDead() and math.abs(zombie:getHealth() - PSB.KILL_HEALTH) < PSB.KILL_HEALTH * 0.01 then
+        if zombie:isDead() then
+            PSB.sendKills(e.attacker)
+        elseif math.abs(zombie:getHealth() - PSB.KILL_HEALTH) < PSB.KILL_HEALTH * 0.01 then
             zombie:setHealth(e.health)
             if isClient() then
                 PSB.log(string.format("one-hit kill: health back to %.2f on this client, the server decides", e.health))
@@ -440,7 +465,7 @@ local function onWeaponHitCharacter(attacker, target, weapon, damage)
     -- D'abord le coup mortel, de tous les côtés : la consommation qui suit peut vider la cellule et
     -- éteindre la lame, mais ce coup-ci a été porté lame allumée.
     if PSB.oneHitKill() and instanceof(target, "IsoZombie") and not target:isDead() then
-        doom(target)
+        doom(target, attacker)
     end
     -- La charge ne baisse que là où le jeu décide (solo ou serveur).
     if isClient() then return end

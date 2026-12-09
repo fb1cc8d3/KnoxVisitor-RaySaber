@@ -2,6 +2,32 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.2.8 — 2026-12-09
+
+**Les zombies tués au sabre comptent tout de suite en multijoueur.** Sur un serveur, quand le jeu du joueur n'applique pas lui-même le coup mortel, c'est le serveur qui tue le zombie : il le comptait bien, mais l'écran du personnage (« Zombies tués ») du joueur ne l'apprenait qu'à sa prochaine connexion. Vu une fois sur le banc de pz-modkit, au milieu de 45 zombies : 3 tués pour le serveur, 1 dans le jeu du joueur (celui de la batte de baseball). Ailleurs (20 coups : joueur seul, autre joueur à côté, 40 zombies autour), le jeu appliquait le coup et comptait lui-même ; le correctif ne change rien quand les deux comptes sont déjà égaux. Trouvé en ré-essayant la série Knox avec la dernière version de pz-modkit ; sa règle `kills-not-sent` (0.5.46) le repère maintenant. Rien ne change dans le monde, ni en solo : une partie en cours prend la version telle quelle.
+
+### Ce qui change pour les joueurs
+
+- En multijoueur (serveur dédié ou partie hébergée), un zombie tué d'un coup de lame allumée compte tout de suite dans
+  l'écran du personnage, sans attendre la reconnexion.
+
+### Technique
+
+- `PSB_Core.lua` : le coup mortel retient le tueur (`doom(zombie, attacker)`) ; à l'image suivante, si le zombie est
+  mort, `PSB.sendKills` envoie au tueur son nombre de tués (`sendServerCommand`, module `PlasmaSaber`, commande
+  `kills`). Serveur seulement.
+- `PSB_Client.lua` : `PSB.receiveKills` pose ce nombre avec `setZombieKills`, seulement s'il est plus grand (jamais
+  vers le bas).
+- `docs/technique.md` : étape 6 du coup mortel.
+- `dev/test_saber.lua` : nouveau cas « le tueur reçoit son nombre de zombies tués ».
+
+**Tests** :
+
+- Hors jeu ✅ : `dev/test_saber.lua`, `dev/test_sol.lua`.
+- En jeu ✅ (42.22.2, banc pz-modkit) : serveur dédié à 2 joueurs, dans le monde où le compte manquait (2 tués sur 2
+  comptés dans le jeu du joueur après le correctif), partie hébergée (invitée : 1 sur 1, le même nombre que le
+  serveur), solo (1 sur 1).
+
 ## 0.2.7 — 2026-12-06
 
 **L'espagnol aussi pour l'Argentine.** Un joueur dont le jeu est en espagnol d'Argentine voyait le mod en anglais. La

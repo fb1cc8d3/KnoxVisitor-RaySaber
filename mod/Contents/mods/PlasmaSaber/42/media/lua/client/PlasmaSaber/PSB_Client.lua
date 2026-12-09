@@ -378,7 +378,12 @@ Events.OnTick.Add(PSB.watchRemote)
 
 -- Multijoueur (0.2.6) : la charge de son sabre, envoyée par le serveur à lui seul (PSB.sendCharge).
 local function onServerCommand(module, command, args)
-    if module ~= "PlasmaSaber" or command ~= PSB.CMD_CHARGE or type(args) ~= "table" then return end
+    if module ~= "PlasmaSaber" or type(args) ~= "table" then return end
+    if command == PSB.CMD_KILLS then
+        PSB.receiveKills(getSpecificPlayer(0), args)   -- 0.2.8 : zombies tués au sabre (PSB.sendKills)
+        return
+    end
+    if command ~= PSB.CMD_CHARGE then return end
     if not PSB.receiveCharge(getSpecificPlayer(0), args) then
         PSB.log("charge for saber " .. tostring(args.id) .. ": not in this inventory")
     end

@@ -85,7 +85,7 @@ appelé par son nom, jamais copié :
 |---|---|
 | [Umbrella](https://github.com/PZ-Umbrella/Umbrella) (42.22.2) | API Lua du jeu pour l'éditeur (extension EmmyLua de VS Code, via `.emmyrc.json`, non versionné). Les méthodes, fonctions et événements appelés par le mod y existent tous (vérifié par leur nom, v0.1.6 : `getCurrentUses`, `setHitFloorSound`, `getBattery`, `OnGameStart` compris ; v0.2.5 : `getOnlinePlayers`, `IsoPlayer:isLocalPlayer`, `IsoGameCharacter:resetEquippedHandsModels`, `HandWeapon:setWeaponSprite`). |
 | [PZ-API-Docs](https://pz-wiki-modding.github.io/PZ-API-Docs/) et [pz-scripts-data](https://github.com/PZ-Wiki-Modding/pz-scripts-data) | clés des scripts : toutes celles du mod existent ; `KnockdownMod` (copié du katana), obsolète et sans effet, est retiré depuis la 0.1.6 (données 42.21.0 ; le site affiche la 42.22.2) |
-| [ZomboidDecompiler](https://github.com/demiurgeQuantified/ZomboidDecompiler) | téléchargé, pas utilisé (dépôt archivé) : le code Java est lu avec de petits désassembleurs (`dev/disasm.py`) |
+| [ZomboidDecompiler](https://github.com/demiurgeQuantified/ZomboidDecompiler) | téléchargé, jamais lancé (dépôt archivé) |
 
 Umbrella, PZ-API-Docs et ZomboidDecompiler sont téléchargés sur la machine de l'auteur, dans un dossier `tools/`
 non versionné (à re-télécharger depuis les liens ci-dessus). PZwiki bloque la lecture automatique : il n'a pas servi
@@ -102,7 +102,7 @@ Aucun.
 | `make_model.py`, `make_assets.py`, `preview_model.py` | modèles, textures, icônes, affiche, sons ; rendu d'un modèle `.x` (texture lissée) |
 | `texkit.py`, `icone.py`, `rendu3d.py` | constructeur de la 0.2.1 : uv vraiment dépliées et texture peinte texel par texel (matière, usure, crasse par occlusion ambiante, grain) ; icône en pixel art tirée du modèle (même méthode que l'icône de la Lame du Visiteur de Knox Visitor) ; petit moteur de rendu |
 | `pz_style.py` (et son guide `style-pz.md`) | mesure l'esprit graphique du jeu (couleurs sourdes, pas de fluo ni de blanc pur, grain, usure) en comparant une texture, une icône ou un rendu aux fichiers du jeu 42.22.2 ; a servi à la peinture de la 0.2.1 |
-| `dev/test_saber.lua`, `dev/test_sol.lua`, `dev/disasm.py`, `dev/hum_variants.py` | bancs d'essai hors jeu (le second avec ses 42 mutations), lecture du code Java du jeu, mesures des sons |
+| `dev/test_saber.lua`, `dev/test_sol.lua`, `dev/hum_variants.py` | bancs d'essai hors jeu (le second avec ses 42 mutations), mesures des sons |
 | `pz_where.py` | « Où le trouver » : listes de butin → pièces → villes, rues, coordonnées |
 | `loot_chance.py` | chance exacte par meuble (choix de la liste, catégorie de l'objet, préréglage *Apocalypse*) |
 | `pz_map.py` | cartes de la documentation, dessinées d'après les fichiers de carte du jeu |

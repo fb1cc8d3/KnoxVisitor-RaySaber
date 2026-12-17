@@ -20,11 +20,14 @@
 | `make_assets.py` | génère l'icône et la texture de la cellule, `icon.png`, l'affiche et les sons |
 | `preview_model.py` | dessine un modèle `.x` en PNG, texture lissée comme en jeu, pour le vérifier sans Blender |
 | `dev/test_saber.lua`, `dev/test_sol.lua` | bancs d'essai hors jeu (voir [essais.md](essais.md)) |
-| `dev/disasm.py` | désassemble une méthode d'une classe Java du jeu (`projectzomboid.jar`) |
 | `dev/hum_variants.py` | prototypes du bourdonnement et mesures (v0.1.3) |
 | `docs/` | cette documentation ; `docs/images/` : images des README et de `docs/` ; `docs/images/serie/` : vignettes du bandeau de la série, faites par `serie_sync.py` |
 | `essais_sons/` (ignoré par git) | fichiers d'écoute des sons, générés, pas dans le mod |
 | `dist/` (ignoré par git) | ancienne façon de partager le mod avant le Workshop : un zip de la 0.1.6 avec un mode d'emploi `LISEZ-MOI.txt` écrit à la main, périmé (noms d'avant la 0.2.0, tutoiement). Plus utilisé |
+
+`dev/disasm.py`, un lecteur du bytecode des méthodes du jeu, a été retiré le 18/12/2026. Les notes et entrées du
+CHANGELOG plus anciennes qui disent « désassemblé » ou « lu dans le code Java » renvoient à cet outil ; le code du jeu
+se vérifie maintenant par ses fichiers Lua et scripts, les signatures des classes et les essais en jeu.
 
 ## Installer pour développer
 

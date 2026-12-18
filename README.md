@@ -11,7 +11,7 @@ This mod adds the **Ray Saber**, a two-handed weapon you find or build. Lit, one
 lights up your surroundings; unlit, it is just a metal hilt. It runs on a **Ray Saber Cell** that you recharge on
 the game's *Car Battery Charger*.
 
-Version **0.2.8** · Build 42.22+ · single player · multiplayer in testing · 6 languages · Mod ID `PlasmaSaber` · Workshop: [3851404615](https://steamcommunity.com/sharedfiles/filedetails/?id=3851404615)
+Version **0.2.9** · Build 42.22+ · single player · multiplayer in testing · 6 languages · Mod ID `PlasmaSaber` · Workshop: [3851404615](https://steamcommunity.com/sharedfiles/filedetails/?id=3851404615)
 
 <!-- in-game animation: coming -->
 
@@ -160,7 +160,8 @@ ready-made cells.
    About 17 % per in-game hour: 6 hours from 0 to 100 %. Hours spent away count too, if there is still power when
    you come back.
 8. **Repair**: right-click the damaged saber > *Repair Ray Saber* > 3 *Scrap Electronics* or another *Ray Saber*
-   (destroyed, along with its cell: take the cell out first), at Electrical 4.
+   at Electrical 4. The game picks which saber is used up, the first in your inventory, even one you hold lit;
+   since 0.2.9 its cell comes back to your inventory.
 
 <details><summary>Unlit, lit, and the vanilla katana</summary>
 
@@ -209,17 +210,19 @@ Two-handed weapon (*Long Blade*), weight 1.2; it attaches like a knife.
 - **Status**: written for dedicated servers and hosted games, checked off-game with a test bench that separates the
   server from the players. A real local multiplayer test on 5 December 2026 (a dedicated server and two games on one
   computer) showed that the cell charge went to every nearby player: since 0.2.6, it goes only to the player holding
-  the saber (tested the same day: the charge reaches the holder, no more errors). Not yet played by two people.
+  the saber (tested the same day: the charge reaches the holder, no more errors). On 18 December 2026 (game
+  42.23.0, dedicated, hosted and single player on one computer): queued cell actions, drain on a fast server and
+  repair fixed in 0.2.9; recipes and a cell drained to the end checked. Not yet played by two people.
 
 Who runs what, known risks, how to test with several players (in French): [docs/multijoueur.md](docs/multijoueur.md).
 
 ## Compatibility
 
-- **Game**: Build 42.22 or later (checked on 42.22.2).
+- **Game**: Build 42.22 or later (checked on 42.23.0).
 - **Existing save**: you can add the mod mid-game; its options take their default values. A save from the "Plasma
   Saber" days keeps its sabers, cells and settings (same Mod ID).
 - **Removing the mod**: sabers and cells vanish from the save. Back up your save first.
-- **Game files**: none replaced. The mod adds its items to the loot and wraps five game functions, handing control
+- **Game files**: none replaced. The mod adds its items to the loot and wraps six game functions, handing control
   back to the game for everything else: [docs/technique.md](docs/technique.md).
 - **Other mods**: loads without errors alongside the other Knox series mods. No known conflicts.
 
@@ -250,13 +253,11 @@ Full details, with the game code each point was checked against (in French): [do
 | Issue | What happens |
 |---|---|
 | Multiplayer not yet played by two people | checked off-game and in local tests (two games on one computer), never played with others; feedback welcome |
-| *Remove Cell* then *Insert Cell* queued at once (multiplayer) | the second action is cancelled: do one at a time |
 | Saber drained while on the ground | the glow goes out at 0 %, but the model keeps its blade until picked up |
 | Lit saber moved from the ground into a container | time in the container counts as time on the ground, with no glow |
 
-Not yet seen in game: multiplayer with two people, the four new languages, the recipes, repair, loot, the key, the
-volume slider, a cell drained all the way, a full hour on the charger and hours spent away, and the cells in crate
-K-7. All known issues: [docs/technique.md](docs/technique.md#limites-connues); tests:
+Not yet seen in game: multiplayer with two people, the four new languages, loot, the volume slider, a full hour on
+the charger and hours spent away, and the cells in crate K-7. All known issues: [docs/technique.md](docs/technique.md#limites-connues); tests:
 [docs/essais.md](docs/essais.md).
 
 ## Languages

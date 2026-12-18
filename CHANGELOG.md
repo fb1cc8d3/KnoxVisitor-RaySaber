@@ -2,6 +2,61 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.2.9 — 2026-12-18
+
+**Trois défauts trouvés pendant la campagne d'essais de la série Knox** (banc de pz-modkit, jeu 42.23.0 : serveur
+dédié à deux joueurs, partie hébergée, solo). Rien ne change dans le monde, les objets ou les options : une partie en
+cours prend la version telle quelle.
+
+### Ce qui change pour les joueurs
+
+- En multijoueur, *Retirer la cellule* puis *Insérer une cellule* mis en file d'un coup (deux clics rapides) font
+  maintenant les deux : la seconde action n'est plus annulée. C'était une limite connue depuis la 0.2.6.
+- *Réparer* un sabre avec un autre sabre : le jeu choisit lui-même le sabre consommé (le premier de l'inventaire),
+  même s'il porte une cellule chargée, même si vous le tenez allumé. Sa cellule revient maintenant dans votre
+  inventaire avec sa charge, comme avec *Retirer la cellule* ; avant, elle disparaissait avec lui.
+- Sur un serveur dont le temps va vite (tous les joueurs endormis), la lame allumée consomme la charge du temps
+  vraiment passé. Le serveur sautait des minutes (6 % à la vitesse la plus rapide) : la cellule y durait plus
+  longtemps qu'en solo.
+
+### Technique
+
+- `PSB_CellActions.lua` : une fois l'action commencée dans le jeu d'un joueur (`start()` pose `self.begun`),
+  `isValid()` n'y revérifie plus que le sabre. Le `complete()` du serveur change la cellule avant que l'action ne
+  finisse chez le joueur ; `isValid()`, appelé là à chaque image, disait faux, l'action s'arrêtait et
+  `ISBaseTimedAction.stop()` vidait la file. Le serveur revérifie tout dans `complete()`. Même correction que Knox Ray
+  Generator 0.2.6 ; le lint de pz-modkit (0.5.104) repère maintenant ce cas, même à travers une fonction du mod.
+- `PSB_CellActions.lua` : `ISFixAction:complete` enveloppé (sixième fonction du jeu) : il note les sabres à cellule de
+  l'inventaire, appelle le jeu, puis rend une cellule identique (charge, marque) pour chaque sabre disparu, y compris
+  le sabre réparé si une réparation ratée le casse.
+- `PSB_Core.lua` : `everyOneMinute` retire le temps écoulé depuis l'appel d'avant où la lame était déjà allumée (une
+  minute au premier appel, dix au plus : `PSB.MAX_MINUTES_PER_CALL`), au lieu d'une minute par appel.
+- `dev/test_sol.lua` : 3 cas (actions en file, minutes sautées, réparation) et 14 mutations de plus (56).
+  `dev/test_saber.lua` : réparation du jeu simulée.
+- README, `docs/technique.md`, `docs/multijoueur.md`, `docs/essais.md`, `mod/workshop.txt`.
+
+### Tests en jeu
+
+Jeu 42.23.0, banc de pz-modkit, 18/12/2026, essais filmés.
+
+- Hors jeu ✅ : `dev/test_saber.lua`, `dev/test_sol.lua` (56 mutations sur 56 attrapées).
+- Serveur dédié ✅ : témoin en 0.2.8, *Retirer* puis *Insérer* en file : le sabre finit sans cellule, la cellule
+  pleine reste dans l'inventaire. En 0.2.9, les deux actions finissent, dans les deux ordres. Décharge à la vitesse
+  ×40 : 0,00415 par minute de jeu pour 0,00417 attendus, quand le serveur n'a appelé `EveryOneMinute` que 136 fois en
+  144,8 minutes (93,9 %) ; en 0.2.8, ces appels auraient donné 0,00391. Cellule vidée jusqu'au bout : la lame
+  s'éteint sur le serveur, chez le porteur et chez l'autre joueur (filmé). Réparation avec un autre sabre : le jeu
+  prend le premier de l'inventaire (cellule à 29 %), qui revient chez le joueur et sur le serveur ; le sabre allumé en
+  main reste allumé. Aussi : la touche allume le sabre, l'autre joueur voit la lame allumée (filmé), un coup tue un
+  zombie, compté chez le joueur et sur le serveur.
+- Partie hébergée ✅ : actions en file chez l'hôte et chez l'invitée ; décharge à ×40 chez l'hôte : 0,00416 par
+  minute (94,4 % des appels) ; recettes chez l'invitée : cellule fabriquée à 25 %, sabre fabriqué sans cellule (chez
+  elle comme sur l'hôte) ; réparation avec 3 pièces électroniques (8 → 15 sur 20) et avec un autre sabre (8 → 11) ;
+  sabre à cellule consommé : la cellule revient (90 %), même quand c'est le sabre allumé tenu en main (87 %, mains
+  vides ensuite).
+- Solo ✅ : actions en file ; décharge à ×40 : 0,00417 par minute ; sabre allumé en main consommé par la réparation :
+  la cellule revient (88 %), le bourdonnement s'arrête.
+- ⏳ : une heure entière sur le chargeur, le butin, les quatre langues ajoutées, un essai à deux personnes.
+
 ## 0.2.8 — 2026-12-09
 
 **Les zombies tués au sabre comptent tout de suite en multijoueur.** Sur un serveur, quand le jeu du joueur n'applique pas lui-même le coup mortel, c'est le serveur qui tue le zombie : il le comptait bien, mais l'écran du personnage (« Zombies tués ») du joueur ne l'apprenait qu'à sa prochaine connexion. Vu une fois sur le banc de pz-modkit, au milieu de 45 zombies : 3 tués pour le serveur, 1 dans le jeu du joueur (celui de la batte de baseball). Ailleurs (20 coups : joueur seul, autre joueur à côté, 40 zombies autour), le jeu appliquait le coup et comptait lui-même ; le correctif ne change rien quand les deux comptes sont déjà égaux. Trouvé en ré-essayant la série Knox avec la dernière version de pz-modkit ; sa règle `kills-not-sent` (0.5.46) le repère maintenant. Rien ne change dans le monde, ni en solo : une partie en cours prend la version telle quelle.

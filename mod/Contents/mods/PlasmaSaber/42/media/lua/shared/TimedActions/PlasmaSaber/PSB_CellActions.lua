@@ -5,9 +5,21 @@
 --   complete : là où le jeu décide (en solo, ou sur le serveur en multijoueur), qui modifie les
 --   objets puis prévient les clients (sendAddItemToContainer ; la charge, au seul porteur : PSB.sendCharge).
 -- Le sabre et la cellule doivent être dans l'inventaire principal (le menu les y met d'abord).
+--
+-- 0.2.9 : en multijoueur, le complete() du serveur change la cellule (prise ou rendue, charge envoyée au
+-- porteur) avant que l'action ne finisse dans le jeu du joueur. Le jeu y appelle isValid() à chaque image :
+-- s'il revérifiait la cellule, l'action s'arrêtait au lieu de finir, et ISBaseTimedAction.stop() vidait toute
+-- la file (« Retirer » puis « Insérer » mises en file d'un coup : la seconde disparaissait ; essai du
+-- 18/12/2026, serveur dédié). Une fois l'action commencée dans le jeu d'un joueur, seul le sabre est
+-- revérifié : le serveur, lui, revérifie tout dans complete(). Même correction que Knox Ray Generator 0.2.6.
+--
+-- 0.2.9 aussi : « Réparer » un sabre avec un autre sabre consomme un sabre de l'inventaire, choisi par le jeu
+-- (FixingManager.fixItem), même celui qui porte une cellule chargée : la cellule disparaissait avec lui (essai du
+-- 18/12/2026, partie hébergée). Une cellule identique revient maintenant, comme avec « Retirer la cellule ».
 
 require "TimedActions/ISBaseTimedAction"
 require "TimedActions/ISConnectCarBatteryToChargerAction"
+require "TimedActions/ISFixAction"
 require "PlasmaSaber/PSB_Core"
 
 local function findItem(character, item)
@@ -26,10 +38,13 @@ PSB_InsertCellAction = ISBaseTimedAction:derive("PSB_InsertCellAction")
 
 function PSB_InsertCellAction:isValid()
     local saber = findItem(self.character, self.saber)
-    return saber ~= nil and findItem(self.character, self.cell) ~= nil and not PlasmaSaber.hasCell(saber)
+    if saber == nil then return false end
+    if isClient() and self.begun then return true end
+    return findItem(self.character, self.cell) ~= nil and not PlasmaSaber.hasCell(saber)
 end
 
 function PSB_InsertCellAction:start()
+    self.begun = true
     self.saber:setJobType(getText("ContextMenu_PSB_InsertCell"))
     self.saber:setJobDelta(0.0)
     self:setActionAnim(CharacterActionAnims.Craft)
@@ -85,10 +100,13 @@ PSB_RemoveCellAction = ISBaseTimedAction:derive("PSB_RemoveCellAction")
 
 function PSB_RemoveCellAction:isValid()
     local saber = findItem(self.character, self.saber)
-    return saber ~= nil and PlasmaSaber.hasCell(saber)
+    if saber == nil then return false end
+    if isClient() and self.begun then return true end
+    return PlasmaSaber.hasCell(saber)
 end
 
 function PSB_RemoveCellAction:start()
+    self.begun = true
     self.saber:setJobType(getText("ContextMenu_PSB_RemoveCell"))
     self.saber:setJobDelta(0.0)
     self:setActionAnim(CharacterActionAnims.Craft)
@@ -164,4 +182,50 @@ function ISConnectCarBatteryToChargerAction:complete()
         PlasmaSaber.log("cell on charger, charge " .. PlasmaSaber.percent(battery:getCurrentUsesFloat()) .. "%")
     end
     return vanillaConnectComplete(self)
+end
+
+-- ---------------------------------------------------------------- réparation du jeu (0.2.9)
+-- Le jeu répare un sabre avec 3 pièces électroniques ou avec un autre sabre (PSB_Fixing.txt). Avec un sabre, c'est
+-- FixingManager.fixItem (code Java du jeu, appelé par complete() : en solo, ou sur le serveur) qui choisit le sabre
+-- consommé : le premier de l'inventaire, même s'il porte une cellule chargée (vu le 18/12/2026, partie hébergée :
+-- le sabre à cellule pleine pris, la cellule perdue avec lui). Le mod ne change pas ce choix ; il note les sabres à
+-- cellule avant la réparation et rend, pour chacun qui a disparu, une cellule identique à celle qu'il portait, comme
+-- « Retirer la cellule ». Le sabre réparé compte aussi : une réparation ratée qui lui prend son dernier état le casse,
+-- et il disparaît.
+local vanillaFixComplete = ISFixAction.complete
+
+local function sabersWithCell(character)
+    local list = {}
+    local sabers = character:getInventory():getAllTypeRecurse(PlasmaSaber.SABER)
+    for i = 0, sabers:size() - 1 do
+        local saber = sabers:get(i)
+        if PlasmaSaber.hasCell(saber) then
+            PlasmaSaber.settleGround(character, saber)   -- ramassé après avoir été posé allumé : le temps au sol d'abord
+            local data = PlasmaSaber.getCell(saber)
+            list[saber:getID()] = { type = data.type, charge = data.charge }
+        end
+    end
+    return list
+end
+
+function ISFixAction:complete()
+    if not (self.character and self.item and PlasmaSaber.isSaber(self.item)) then return vanillaFixComplete(self) end
+    local before = sabersWithCell(self.character)
+    local result = vanillaFixComplete(self)
+    local after = sabersWithCell(self.character)
+    local inv = self.character:getInventory()
+    for id, data in pairs(before) do
+        if not after[id] then
+            local cell = instanceItem(data.type or PlasmaSaber.CELL)
+            local charge = math.max(0, math.min(1, tonumber(data.charge) or 0))
+            if cell then
+                cell:setCurrentUsesFloat(charge)
+                PlasmaSaber.markCell(cell)
+                inv:AddItem(cell)
+                sendAddItemToContainer(inv, cell)
+                PlasmaSaber.log("repair used a saber with a cell: cell given back, charge " .. PlasmaSaber.percent(charge) .. "%")
+            end
+        end
+    end
+    return result
 end

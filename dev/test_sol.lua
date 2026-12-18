@@ -50,6 +50,23 @@ local MUTATIONS = {
   { DROP, "PSB.dropping[self.item:getID()] = getTimestampMs()", "", "le joueur éteint le sabre pendant qu'il le lâche" },
   { DROP, "    if not keepsLit(self) then return vanillaStart(self) end\n", "", "start du jeu jamais appelé (ranger ne marche plus)" },
   { CELLS, "    PlasmaSaber.settleGround(self.character, saber)\n    local data", "    local data", "retirer la cellule tout de suite garde la charge usée au sol" },
+  -- 0.2.9 : réparation avec un sabre à cellule (partie hébergée du 18/12/2026)
+  { CELLS, "            if cell then\n                cell:setCurrentUsesFloat(charge)\n                PlasmaSaber.markCell(cell)\n                inv:AddItem(cell)", "            if cell then\n                cell:setCurrentUsesFloat(charge)\n                PlasmaSaber.markCell(cell)", "réparation : la cellule du sabre consommé est perdue" },
+  { CELLS, "        if not after[id] then", "        if true then", "réparation : une cellule rendue même quand aucun sabre n'est consommé" },
+  { CELLS, "    local before = sabersWithCell(self.character)\n", "    local before = sabersWithCell(self.character); before[self.item:getID()] = nil\n", "réparation : le sabre cassé par la réparation perd sa cellule" },
+  { CELLS, "                cell:setCurrentUsesFloat(charge)\n                PlasmaSaber.markCell(cell)\n                inv:AddItem", "                PlasmaSaber.markCell(cell)\n                inv:AddItem", "réparation : cellule rendue pleine" },
+  { CELLS, "                cell:setCurrentUsesFloat(charge)\n                PlasmaSaber.markCell(cell)\n", "                cell:setCurrentUsesFloat(charge)\n", "réparation : cellule rendue non marquée (prise pour une ancienne)" },
+  -- 0.2.9 : minutes sautées par un serveur rapide (banc du 18/12/2026)
+  { CORE, "PSB.drain(player, saber, elapsedMinutes(saber, now, seen) / minutes, \"minute\")", "PSB.drain(player, saber, 1 / minutes, \"minute\")", "une minute par appel, même quand le serveur en a sauté" },
+  { CORE, "    if m > PSB.MAX_MINUTES_PER_CALL then return PSB.MAX_MINUTES_PER_CALL end\n", "", "après une longue absence, toutes les heures d'un coup" },
+  { CORE, "    if m > PSB.MAX_MINUTES_PER_CALL then", "    if m < 1 then return 1 end\n    if m > PSB.MAX_MINUTES_PER_CALL then", "plancher d'une minute : trop compté quand les appels avancent" },
+  { CORE, "    if not cell or amount <= 0 then return PSB.getCharge(saber) end", "    if not cell then return PSB.getCharge(saber) end", "l'heure qui recule recharge la cellule" },
+  { CORE, "        if not seen[id] then litSince[id] = nil end", "        if false then litSince[id] = nil end", "rallumée longtemps après : le temps éteint compté" },
+  -- 0.2.9 : actions en file en multijoueur (banc du 18/12/2026)
+  { CELLS, "function PSB_InsertCellAction:start()\n    self.begun = true\n", "function PSB_InsertCellAction:start()\n", "insérer : le joueur revérifie la cellule que le serveur a déjà prise" },
+  { CELLS, "function PSB_RemoveCellAction:start()\n    self.begun = true\n", "function PSB_RemoveCellAction:start()\n", "retirer : le joueur revérifie la cellule que le serveur a déjà retirée" },
+  { CELLS, "    if saber == nil then return false end\n    if isClient() and self.begun then return true end\n    return PlasmaSaber.hasCell(saber)", "    if isClient() and self.begun then return true end\n    if saber == nil then return false end\n    return PlasmaSaber.hasCell(saber)", "retirer : un sabre parti pendant l'action n'arrête plus rien" },
+  { CELLS, "    if isClient() and self.begun then return true end\n    return PlasmaSaber.hasCell(saber)", "    if self.begun then return true end\n    return PlasmaSaber.hasCell(saber)", "solo : plus rien n'est revérifié une fois commencé" },
   { CLIENT, "return not isClient() and PSB.groundSince(saber) == nil", "return true", "le joueur éteint le sabre posé au sol" },
   { CLIENT, "    if not saber:isInPlayerInventory() then return false end\n", "", "multijoueur : le joueur éteint un objet qui n'est plus chez lui" },
   { CLIENT, "return not (t and getTimestampMs() - t < DROP_GRACE_MS)", "return false", "un sabre ramassé allumé reste allumé dans le sac" },
@@ -267,6 +284,15 @@ function ISUnequipAction:complete()
   return true
 end
 ISConnectCarBatteryToChargerAction = { complete = function() return true end }
+-- réparation du jeu (0.2.9) : FixingManager.fixItem consomme le premier autre sabre de l'inventaire (vu en jeu)
+ISFixAction = { complete = function(self)
+  if FIXWITH == "saber" then
+    local l = self.character:getInventory():getAllTypeRecurse("PlasmaSaber.PlasmaSaber")
+    for i = 0, l:size() - 1 do local x = l:get(i); if x ~= self.item then self.character:getInventory():Remove(x); break end end
+  elseif FIXWITH == "break" then
+    self.character:getInventory():Remove(self.item)   -- réparation ratée au dernier état : l'objet casse
+  end
+  self.item.repaired = true; return true end }
 ISInventoryPaneContextMenu = { onActivateItem = function() end, transferIfNeeded = function() end, addToolTip = function() return {} end }
 ISContextMenu = { getNew = function() return {} end }
 local queue = {}
@@ -288,7 +314,7 @@ local function modFile(rel)
 end
 package.preload["PlasmaSaber/PSB_Core"] = function() modFile(CORE) end
 package.preload["TimedActions/PlasmaSaber/PSB_CellActions"] = function() modFile(CELLS) end
-for _, n in ipairs({ "TimedActions/ISUnequipAction", "TimedActions/ISBaseTimedAction", "TimedActions/ISConnectCarBatteryToChargerAction",
+for _, n in ipairs({ "TimedActions/ISUnequipAction", "TimedActions/ISBaseTimedAction", "TimedActions/ISConnectCarBatteryToChargerAction", "TimedActions/ISFixAction",
                     "ISUI/ISInventoryPaneContextMenu", "PZAPI/ModOptions" }) do
   package.preload[n] = function() end
 end
@@ -609,6 +635,87 @@ local notSaber = newItem("PlasmaSaber.SaberCell"); inv:AddItem(notSaber)
 assert(not PSB.receiveCharge(player, { id = notSaber.id, cell = true, charge = 1 }), "autre objet : rien")
 inv:Remove(rc); inv:Remove(notSaber)
 ok("porteur : charge, heure de pose et cellule retirée écrites ; objet inconnu ou autre objet ignorés")
+
+say("== minutes sautées par un serveur dont le temps va vite (0.2.9)")
+-- Banc de pz-modkit du 18/12/2026 : serveur dédié à x40, 52 appels d'EveryOneMinute pour 55,8 minutes de jeu. La lame
+-- allumée compte le temps écoulé depuis l'appel d'avant (une minute au premier, au plus dix, rien s'il recule).
+MODE = "solo"
+local m = newSaber(1.0); ignite(m)
+NOW = 200.0; minute(); near(PSB.getCharge(m), 1 - 1 / 240, "premier appel : une minute")
+NOW = 200.0 + 3 / 60; minute(); near(PSB.getCharge(m), 1 - 4 / 240, "deux appels sautés : trois minutes")
+NOW = 200.0 + 3.5 / 60; minute(); near(PSB.getCharge(m), 1 - 4.5 / 240, "une demi-minute : une demie, sans plancher")
+NOW = 200.0 + 3.0 / 60; minute(); near(PSB.getCharge(m), 1 - 4.5 / 240, "l'heure du monde recule : rien")
+NOW = 200.0 + 4.0 / 60; minute(); near(PSB.getCharge(m), 1 - 5.5 / 240, "puis repart de l'heure reculée")
+NOW = 202.0; minute(); near(PSB.getCharge(m), 1 - 15.5 / 240, "deux heures d'un coup : dix au plus")
+PSB.setLit(player, m, false, false, "test"); minute()
+ignite(m); NOW = 203.0; minute(); near(PSB.getCharge(m), 1 - 16.5 / 240, "rallumée : repart d'une minute")
+PSB.setLit(player, m, false, false, "test"); player.prim, player.sec = nil, nil; inv:Remove(m)
+ok("temps écoulé compté (exact, dix minutes au plus, rien s'il recule) ; éteinte puis rallumée : une minute")
+
+say("== multijoueur : « Retirer » puis « Insérer » en file, le serveur finit avant le joueur (0.2.9)")
+-- Banc de pz-modkit du 18/12/2026 (serveur dédié) : le complete() du serveur change la cellule avant que l'action ne
+-- finisse dans le jeu du joueur ; isValid(), appelé là à chaque image, disait faux, l'action s'arrêtait et stop()
+-- vidait la file : « Insérer » disparaissait. Une fois commencée chez le joueur, seul le sabre est revérifié.
+MODE = "client"
+local q = newSaber(0.7)
+local spare = inv:AddItem(newItem("PlasmaSaber.SaberCell"))
+local out = PSB_RemoveCellAction:new(player, q)
+assert(out:isValid(), "retirer : valable avant de commencer")
+out:start()
+q:getModData().PSB_cell = nil                      -- le serveur a fini : cellule retirée, charge reçue
+assert(out:isValid(), "retirer : commencé chez le joueur, le serveur a déjà retiré la cellule : l'action finit")
+local put = PSB_InsertCellAction:new(player, q, spare)
+assert(put:isValid(), "insérer : valable (sabre vide, cellule là)")
+put:start()
+inv:Remove(spare); q:getModData().PSB_cell = { type = "PlasmaSaber.SaberCell", charge = 1 }   -- le serveur a fini
+assert(put:isValid(), "insérer : commencé chez le joueur, le serveur a déjà pris la cellule : l'action finit")
+assert(not PSB_RemoveCellAction:new(player, newItem("PlasmaSaber.PlasmaSaber")):isValid(), "retirer : sabre absent de l'inventaire")
+local gone = PSB_RemoveCellAction:new(player, q); gone:start(); inv:Remove(q)
+assert(not gone:isValid(), "retirer : sabre parti pendant l'action : arrêt, même commencée")
+inv:AddItem(q)
+local late = PSB_InsertCellAction:new(player, q, newItem("PlasmaSaber.SaberCell"))
+assert(not late:isValid(), "insérer pas encore commencé : cellule absente, sabre déjà chargé : refusé")
+MODE = "solo"
+local solo = PSB_RemoveCellAction:new(player, q); solo:start(); q:getModData().PSB_cell = nil
+assert(not solo:isValid(), "solo : tout est revérifié, même commencée")
+inv:Remove(q)
+ok("joueur : une action commencée finit quand le serveur a déjà changé la cellule ; sabre parti : arrêt ; solo : tout revérifié")
+
+say("== réparer un sabre avec un autre sabre qui porte une cellule (0.2.9)")
+-- Partie hébergée du 18/12/2026 : le jeu a consommé le sabre à cellule pleine ; la cellule disparaissait avec lui.
+MODE = "server"
+local others = inv:getAllTypeRecurse("PlasmaSaber.PlasmaSaber")
+for i = others:size() - 1, 0, -1 do inv:Remove(others:get(i)) end   -- les sabres des cas d'avant
+local broken = inv:AddItem(newItem("PlasmaSaber.PlasmaSaber"))
+local full = newSaber(0.8)
+local function cellsNow() return inv:getAllTypeRecurse("PlasmaSaber.SaberCell"):size() end
+local n0 = cellsNow()
+FIXWITH = "saber"
+assert(ISFixAction.complete({ character = player, item = broken }) == true, "le jeu répare")
+assert(broken.repaired and not inv:contains(full), "le sabre à cellule est consommé (comme le jeu)")
+assert(cellsNow() == n0 + 1, "une cellule rendue")
+local back = inv:getAllTypeRecurse("PlasmaSaber.SaberCell"):get(cellsNow() - 1)
+near(back:getCurrentUsesFloat(), 0.8, "avec sa charge")
+assert(back:getModData().PSB_v, "marquée (jamais prise pour une ancienne cellule)")
+inv:Remove(back)
+local empty = inv:AddItem(newItem("PlasmaSaber.PlasmaSaber"))
+ISFixAction.complete({ character = player, item = broken })
+assert(not inv:contains(empty) and cellsNow() == n0, "sabre sans cellule consommé : rien de rendu")
+broken:getModData().PSB_cell = { type = "PlasmaSaber.SaberCell", charge = 0.4 }
+local kept = newSaber(0.6)
+FIXWITH = "scrap"
+ISFixAction.complete({ character = player, item = broken })
+assert(inv:contains(kept) and cellsNow() == n0, "réparé avec des pièces : aucun sabre consommé, rien de rendu")
+FIXWITH = "saber"
+ISFixAction.complete({ character = player, item = broken })
+assert(cellsNow() == n0 + 1 and PSB.getCharge(broken) == 0.4, "le sabre réparé garde sa cellule ; celle de l'autre revient")
+FIXWITH = "break"
+ISFixAction.complete({ character = player, item = broken })
+assert(not inv:contains(broken) and cellsNow() == n0 + 2, "réparation ratée, sabre cassé : sa cellule revient")
+near(inv:getAllTypeRecurse("PlasmaSaber.SaberCell"):get(cellsNow() - 1):getCurrentUsesFloat(), 0.4, "avec sa charge")
+for _ = 1, 2 do local l = inv:getAllTypeRecurse("PlasmaSaber.SaberCell"); inv:Remove(l:get(l:size() - 1)) end
+FIXWITH = nil; MODE = "solo"
+ok("réparation avec un sabre à cellule, ou sabre cassé par la réparation : la cellule revient avec sa charge, marquée ; sinon rien")
 
 say("== solo : pas de surveillance des autres joueurs")
 MODE = "solo"; asked = 0

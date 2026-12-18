@@ -142,6 +142,7 @@ function ISContextMenu:getNew() return newMenu() end
 -- action du jeu « Connecter une batterie » (le mod l'enveloppe)
 ISConnectCarBatteryToChargerAction = { complete = function(self)
   self.character:getInventory():Remove(self.battery); self.charger.battery = self.battery; print("  VANILLA connect"); return true end }
+ISFixAction = { complete = function() return true end }   -- réparation du jeu (le mod l'enveloppe, 0.2.9)
 ISInventoryPaneContextMenu = { onActivateItem = function() print("  VANILLA activate") end, transferIfNeeded = function() end, addToolTip = function() return {} end }
 HUMVOL = 100
 PZAPI = { ModOptions = { create = function() return {
@@ -149,7 +150,7 @@ PZAPI = { ModOptions = { create = function() return {
   addSlider = function(self, id, n, mn, mx, step, v) return { getValue = function() return HUMVOL end } end } end } }
 package.preload["PlasmaSaber/PSB_Core"] = function() dofile(MOD .. "/lua/shared/PlasmaSaber/PSB_Core.lua") end
 package.preload["TimedActions/PlasmaSaber/PSB_CellActions"] = function() dofile(MOD .. "/lua/shared/TimedActions/PlasmaSaber/PSB_CellActions.lua") end
-for _, n in ipairs({"ISUI/ISInventoryPaneContextMenu", "PZAPI/ModOptions", "TimedActions/ISBaseTimedAction", "TimedActions/ISConnectCarBatteryToChargerAction", "Items/ProceduralDistributions"}) do package.preload[n] = function() end end
+for _, n in ipairs({"ISUI/ISInventoryPaneContextMenu", "PZAPI/ModOptions", "TimedActions/ISBaseTimedAction", "TimedActions/ISConnectCarBatteryToChargerAction", "TimedActions/ISFixAction", "Items/ProceduralDistributions"}) do package.preload[n] = function() end end
 require "PlasmaSaber/PSB_Core"
 require "TimedActions/PlasmaSaber/PSB_CellActions"
 dofile(MOD .. "/lua/client/PlasmaSaber/PSB_Client.lua")

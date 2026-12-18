@@ -362,10 +362,29 @@ local function playersToCheck()
     return list
 end
 
+-- 0.2.9 : un serveur dont le temps va vite (tous les joueurs endormis) saute des appels d'EveryOneMinute (mesuré le
+-- 18/12/2026, serveur dédié à x40 : 52 appels pour 55,8 minutes de jeu ; en solo, aucun même à x40). Une lame
+-- allumée compte donc le temps écoulé depuis l'appel d'avant où elle l'était déjà (une minute au premier appel), au
+-- plus dix minutes ; sans plancher, pour que la somme reste exacte (un plancher d'une minute comptait 1,7 % de trop
+-- en solo à x40) ; quand l'heure du monde recule, PSB.drain ne retire rien d'un compte négatif.
+PSB.MAX_MINUTES_PER_CALL = 10
+local litSince = {}   -- id du sabre -> âge du monde (heures) au dernier appel où il était allumé
+
+local function elapsedMinutes(saber, now, seen)
+    local id = saber:getID()
+    local last = litSince[id]
+    litSince[id] = now
+    seen[id] = true
+    local m = last and (now - last) * 60 or 1
+    if m > PSB.MAX_MINUTES_PER_CALL then return PSB.MAX_MINUTES_PER_CALL end
+    return m
+end
+
 local function everyOneMinute()
     if isClient() then return end
     local minutes = tonumber(PSB.sandbox("CellLifeMinutes", 240)) or 240
     if minutes < 1 then minutes = 1 end
+    local now, seen = PSB.nowHours(), {}
     for _, player in ipairs(playersToCheck()) do
         if not player:isDead() then
             settleCarried(player)
@@ -377,11 +396,15 @@ local function everyOneMinute()
                     PSB.setLit(player, saber, false, false, "no cell")
                     if isServer() then syncItemActivated(player, saber) end
                 elseif saber:isActivated() then
-                    PSB.drain(player, saber, 1 / minutes, "minute")   -- cellule vide : la lame s'éteint aussi
+                    -- cellule vide : la lame s'éteint aussi
+                    PSB.drain(player, saber, elapsedMinutes(saber, now, seen) / minutes, "minute")
                 end
                 if isServer() then PSB.applyState(saber, player) end
             end
         end
+    end
+    for id in pairs(litSince) do
+        if not seen[id] then litSince[id] = nil end   -- éteint, rangé, posé : il repartira d'une minute
     end
 end
 

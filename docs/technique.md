@@ -172,8 +172,11 @@ Vu en jeu (0.1.7 le 2026-11-29, 0.2.5 le 2026-12-04 : 6 zombies tués d'un coup 
 
 ## Consommation
 
-Chaque minute de jeu (`EveryOneMinute`), une lame allumée et tenue en main perd 1/240 de charge (option *Durée
-d'une cellule*) ; chaque personnage touché (`OnWeaponHitCharacter`, déclenché une fois par cible) en retire 0,5 %
+Chaque minute de jeu (`EveryOneMinute`), une lame allumée et tenue en main perd 1/240 de charge par minute écoulée
+(option *Durée d'une cellule*). Depuis la 0.2.9, c'est le temps écoulé depuis l'appel d'avant où la lame était déjà
+allumée (une minute au premier appel, dix au plus) : un serveur dont le temps va vite saute des appels (mesuré le
+18/12/2026 : 93,9 % des minutes à ×40 sur un serveur dédié, 94,4 % chez l'hôte d'une partie hébergée, 100 % en
+solo), et la cellule y durait plus longtemps ; débit vu juste depuis, dans les trois modes ✅. De plus, chaque personnage touché (`OnWeaponHitCharacter`, déclenché une fois par cible) en retire 0,5 %
 (option *Charge utilisée par coup*). Vérifié en jeu, v0.1.1 et v0.1.2. À 10 % : message « Cellule faible » ; à 0 % :
 « Cellule épuisée » et la lame s'éteint (`PSB_Client.lua`, `watchCharge`). Sur un serveur, la charge part au seul
 porteur par pas de 1 % et à 0 % (0.2.6, voir « La cellule »).
@@ -270,7 +273,7 @@ rien n'apparaissait dans les laboratoires.
 ## Ce que le mod change dans le jeu de base
 
 Aucun fichier du jeu n'est remplacé. Le mod ajoute ses objets aux listes de butin sans en retirer. Il enveloppe
-cinq fonctions du jeu ; pour tous les autres objets, il rend la main à la version du jeu :
+six fonctions du jeu ; pour tous les autres objets, il rend la main à la version du jeu :
 
 | Fonction du jeu | Fichier du mod | Ce que le mod fait |
 |---|---|---|
@@ -278,6 +281,7 @@ cinq fonctions du jeu ; pour tous les autres objets, il rend la main à la versi
 | `ISUnequipAction:start` | `PSB_Drop.lua` | sabre allumé tenu en main, posé ou placé : refait le `start()` du jeu sans éteindre la lame |
 | `ISUnequipAction:complete` | `PSB_Drop.lua` | appelle toujours le `complete()` du jeu, puis rallume la lame posée et note l'heure ; sabre rangé ou posé éteint : modèle sans lame |
 | `ISConnectCarBatteryToChargerAction:complete` | `PSB_CellActions.lua` | convertit d'abord une ancienne cellule, puis appelle le jeu |
+| `ISFixAction:complete` (0.2.9) | `PSB_CellActions.lua` | réparation d'un sabre : appelle toujours le jeu, puis rend la cellule de chaque sabre consommé |
 | `ISEntityUI.CanOpenWindowFor` | `PSB_Charger.lua` | répond « non » pour un objet sans image (le chargeur posé), sinon le jeu |
 
 ## Retirer le mod d'une partie
@@ -317,8 +321,15 @@ présentes (vérifié : `se/krka/kahlua/stdlib/BaseLib`, `stdlib.lua`).
 
 Clic droit sur le sabre abîmé > *Réparer Sabre à rayons* > 3 *Pièces électroniques* ou 1 *Sabre à rayons*, avec
 Électricité 4 (`PSB_Fixing.txt`, bloc `fixing` déclaré dans le module `Base`, comme le jeu). La réparation peut
-rater (l'infobulle donne la chance de succès). Réparer avec un autre sabre **détruit** ce sabre, et la cellule qui
-est dedans : la retirer d'abord. Un sabre **cassé** ne se répare plus (règle du jeu). ⏳ pas encore vu en jeu.
+rater (l'infobulle donne la chance de succès). Un sabre **cassé** ne se répare plus (règle du jeu).
+
+Réparer avec un autre sabre **détruit** un sabre, et c'est le jeu qui choisit lequel (`FixingManager.fixItem`,
+Java) : le premier sabre de l'inventaire après celui qu'on répare, même celui qu'on tient allumé (vu en jeu). Sa
+cellule disparaissait avec lui. Depuis la 0.2.9, `ISFixAction:complete` est enveloppé (`PSB_CellActions.lua`) : le
+mod note les sabres à cellule de l'inventaire, laisse le jeu réparer, puis rend une cellule identique (charge,
+marque `PSB_v`) pour chaque sabre disparu, y compris le sabre réparé si une réparation ratée le casse. Vu en jeu le
+18/12/2026 ✅ : serveur dédié, partie hébergée (invitée), solo ; réparation avec 3 pièces électroniques (8 → 15 sur
+20) et avec un sabre (8 → 11).
 
 ## Durées avec la journée par défaut
 
@@ -330,8 +341,7 @@ cellule fabriquée, qui sort à 25 % ; environ 4 % par quart d'heure de jeu.
 
 | Problème | Ce qui se passe | Correction proposée |
 |---|---|---|
-| Multijoueur pas encore essayé à deux | écrit pour les serveurs dédiés et les parties hébergées, vérifié par `dev/test_sol.lua` et par un essai local réel le 05/12/2026 (serveur dédié et deux jeux sur un même Mac : la charge partait à tous les joueurs proches, corrigé en 0.2.6 et vu en jeu le même jour), jamais joué à plusieurs ; risques dans [multijoueur.md](multijoueur.md#risques-connus) | un essai à deux (« Héberger » + un deuxième ordinateur) |
-| ⚠️ Retirer puis insérer une cellule mis en file d'un coup (multijoueur, vu en jeu en 0.2.6, mineur) | la seconde action est annulée : sa vérification chez le joueur (`PSB_InsertCellAction:isValid`, pas de cellule dans le sabre) passe avant que la réponse du serveur au retrait arrive. Une action à la fois marche | à décider |
+| Multijoueur pas encore essayé à deux | écrit pour les serveurs dédiés et les parties hébergées, vérifié par `dev/test_sol.lua` et par un essai local réel le 05/12/2026 (serveur dédié et deux jeux sur un même Mac : la charge partait à tous les joueurs proches, corrigé en 0.2.6 et vu en jeu le même jour) et par la campagne du 18/12/2026 (banc de pz-modkit : dédié, hébergé, solo ; trois défauts corrigés en 0.2.9), jamais joué à plusieurs ; risques dans [multijoueur.md](multijoueur.md#risques-connus) | un essai à deux (« Héberger » + un deuxième ordinateur) |
 | Ancienne cellule rangée ailleurs | une cellule d'avant la 0.1.6 qui n'est ni sur le personnage à l'ouverture de la partie ni sur un chargeur (meuble, sol, véhicule) s'affiche presque vide dans les menus du jeu jusqu'à ce qu'on l'insère dans le sabre ou la branche ; elle retrouve alors sa charge | — |
 | Cellule neuve presque vide (très rare) | une cellule trouvée dont le jeu a tiré la charge au hasard entre 1 et 200 utilisations sur 10 millions (2 chances sur 100 000) est prise pour une ancienne et reçoit jusqu'à 100 % | — |
 | L'armoire à fusils du prêteur sur gages | n'existe qu'à un endroit de la carte (Louisville) | à décider |

@@ -11,7 +11,7 @@ Ce mod ajoute le **Sabre à rayons**, une arme à deux mains à trouver ou à fa
 zombie et la lame éclaire autour de vous ; éteint, ce n'est qu'une poignée en métal. Il marche avec une **Cellule de
 sabre à rayons**, que vous rechargez sur le *Chargeur de batterie* du jeu.
 
-Version **0.2.8** · Build 42.22+ · solo · multijoueur en test · 6 langues · Mod ID `PlasmaSaber` · Workshop : [3851404615](https://steamcommunity.com/sharedfiles/filedetails/?id=3851404615)
+Version **0.2.9** · Build 42.22+ · solo · multijoueur en test · 6 langues · Mod ID `PlasmaSaber` · Workshop : [3851404615](https://steamcommunity.com/sharedfiles/filedetails/?id=3851404615)
 
 <!-- in-game animation: coming -->
 
@@ -164,7 +164,8 @@ cellules toutes faites.
    Environ 17 % par heure de jeu : 6 heures de 0 à 100 %. Les heures passées loin comptent, s'il y a encore du
    courant à votre retour.
 8. **Réparer** : clic droit sur le sabre abîmé > *Réparer Sabre à rayons* > 3 *Pièces électroniques* ou un autre
-   *Sabre à rayons* (détruit, avec sa cellule : retirez-la d'abord), avec Électricité 4.
+   *Sabre à rayons*, avec Électricité 4. Le jeu choisit le sabre consommé, le premier de l'inventaire, même celui que
+   vous tenez allumé ; depuis la 0.2.9, sa cellule revient dans votre inventaire.
 
 <details><summary>Éteint, allumé, et le katana du jeu</summary>
 
@@ -214,19 +215,21 @@ Arme à deux mains (*Armes tranchantes longues*), poids 1,2 ; elle s'accroche co
 - **État** : écrit pour les serveurs dédiés et les parties hébergées, vérifié hors jeu par un banc qui sépare
   serveur et joueurs. Un essai multijoueur local réel, le 05/12/2026 (un serveur dédié et deux jeux sur un même
   ordinateur), a montré que la charge de la cellule partait à tous les joueurs proches : depuis la 0.2.6, elle ne part
-  qu'au joueur qui tient le sabre (essayé le même jour : la charge arrive chez lui, plus d'erreur). Pas encore essayé
-  à deux.
+  qu'au joueur qui tient le sabre (essayé le même jour : la charge arrive chez lui, plus d'erreur). Le 18/12/2026
+  (jeu 42.23.0, dédié, hébergé et solo sur un même ordinateur) : actions de cellule en file, décharge sur un serveur
+  rapide et réparation corrigées en 0.2.9 ; recettes et cellule vidée jusqu'au bout vérifiées. Pas encore essayé à
+  deux.
 
 Qui exécute quoi, risques connus, comment tester à plusieurs : [docs/multijoueur.md](docs/multijoueur.md).
 
 ## Compatibilité
 
-- **Jeu** : Build 42.22 ou plus récent (vérifié en 42.22.2).
+- **Jeu** : Build 42.22 ou plus récent (vérifié en 42.23.0).
 - **Partie existante** : vous pouvez ajouter le mod en cours de partie ; ses options prennent leur valeur par
   défaut. Une partie de l'époque « Plasma Saber » garde ses sabres, ses cellules et ses réglages (même Mod ID).
 - **Retirer le mod** : les sabres et les cellules disparaissent de la partie. Faites d'abord une copie de la
   sauvegarde.
-- **Fichiers du jeu** : aucun n'est remplacé. Le mod ajoute ses objets au butin et enveloppe cinq fonctions du jeu,
+- **Fichiers du jeu** : aucun n'est remplacé. Le mod ajoute ses objets au butin et enveloppe six fonctions du jeu,
   en lui rendant la main pour tout le reste : [docs/technique.md](docs/technique.md).
 - **Autres mods** : chargé sans erreur avec les autres mods de la série Knox. Aucun conflit connu.
 
@@ -258,13 +261,11 @@ Le détail, avec le code du jeu vérifié pour chaque point : [docs/technique.md
 | Problème | Ce qui se passe |
 |---|---|
 | Multijoueur pas encore essayé à deux | vérifié hors jeu et lors d'essais locaux (deux jeux sur un même ordinateur), jamais joué à plusieurs ; vos retours sont bienvenus |
-| *Retirer la cellule* puis *Insérer une cellule* mis en file d'un coup (multijoueur) | la seconde action est annulée : faites-en une à la fois |
 | Sabre posé, vidé au sol | la lueur s'éteint à 0 %, mais le modèle garde sa lame jusqu'au ramassage |
 | Sabre allumé passé du sol à un meuble | le temps dans le meuble compte comme du temps au sol, sans lueur |
 
-Pas encore vus en jeu : le multijoueur à deux, les quatre nouvelles langues, les recettes, la réparation, le butin, la
-touche, le curseur de volume, la cellule vidée jusqu'au bout, une heure entière sur le chargeur et les heures passées
-loin, et les cellules de la caisse K-7. Toutes les limites : [docs/technique.md](docs/technique.md#limites-connues) ; les
+Pas encore vus en jeu : le multijoueur à deux, les quatre nouvelles langues, le butin, le curseur de volume, une
+heure entière sur le chargeur et les heures passées loin, et les cellules de la caisse K-7. Toutes les limites : [docs/technique.md](docs/technique.md#limites-connues) ; les
 essais : [docs/essais.md](docs/essais.md).
 
 ## Langues

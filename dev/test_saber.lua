@@ -50,7 +50,13 @@ local function newItem(fullType, isWeapon)
   function it:getModData() self.md = self.md or {}; return self.md end
   function it:isActivated() return self.act end
   function it:setActivated(v) self.act = v end
-  function it:playActivateDeactivateSound() print("  sound " .. (self.act and "PSB_Ignite" or "PSB_Retract")) end
+  -- 0.2.12 : muet pour une arme en 42.23 (HandWeapon : seulement la lampe fixée à l'arme) ; le nom du son reste donné,
+  -- lu dans SoundMap du script de l'objet
+  function it:playActivateDeactivateSound() end
+  function it:getSoundByID(id)
+    local f = assert(io.open(MOD .. "/scripts/PlasmaSaber/PSB_Items.txt")); local txt = f:read("a"); f:close()
+    return isWeapon and txt:match("SoundMap%s*=%s*" .. id .. "%s+([%w_]+)") or nil
+  end
   function it:getWeaponSprite() return self.sprite end
   function it:setWeaponSprite(s) self.sprite = s end
   function it:getDoorDamage() return self._setDoorDamage or 1 end   -- 1 : le script de l'objet
@@ -124,7 +130,8 @@ function player:setZombieKills(v) self.kills = v end
 function player:isLocalPlayer() return true end
 function player:getPlayerNum() return 0 end
 function player:getEmitter() return emitter end
-function player:playSound(n) print("  player sound " .. n) end
+player.sounds = {}
+function player:playSound(n) table.insert(self.sounds, n); print("  player sound " .. n) end
 function player:resetEquippedHandsModels() print("  resetEquippedHandsModels") end
 function player:isTimedActionInstant() return false end
 function getSpecificPlayer(i) return player end
@@ -455,6 +462,30 @@ SandboxVars.PlasmaSaber.OneHitKill = nil
 PlasmaSaber.setLit(player, saber, false, false, "test"); player.prim, player.sec = nil, nil; ticks(10)
 print("  ok : option désactivée : 3,8 → 2,4, zombie vivant, le coup consomme toujours")
 
+print("== bruits d'allumage et d'extinction, portée de tous les sons (0.2.12)")
+do
+  local function heard(f) player.sounds = {}; f(); return table.concat(player.sounds, ",") end
+  player.prim, player.sec = saber, saber
+  assert(heard(function() PlasmaSaber.setLit(player, saber, true, true, "test"); ticks(10) end) == "PSB_Ignite", "one ignite")
+  assert(heard(function() PlasmaSaber.setLit(player, saber, false, true, "test"); ticks(10) end) == "PSB_Retract", "one retract")
+  PlasmaSaber.setLit(player, saber, true, true, "test"); ticks(10)
+  -- « Déséquiper » : le jeu éteint l'objet lui-même, puis vide les mains
+  assert(heard(function() saber:setActivated(false); player.prim, player.sec = nil, nil; ticks(10) end) == "PSB_Retract",
+    "put out by the game (Unequip): one retract")
+  assert(heard(function() ticks(20) end) == "", "then silence")
+  -- le jeu affaiblit un son à partir de distanceMin (10 par défaut) : réglé à 10 cases ou moins sans lui, il arrivait à
+  -- pleine puissance à n'importe quelle distance
+  local clips = 0
+  local f = assert(io.open(MOD .. "/scripts/PlasmaSaber/PSB_Sounds.txt")); local txt = f:read("a"); f:close()
+  for clip in txt:gmatch("clip%s*(%b{})") do
+    clips = clips + 1
+    local max, min = tonumber(clip:match("distanceMax%s*=%s*([%d%.]+)")), tonumber(clip:match("distanceMin%s*=%s*([%d%.]+)")) or 10
+    assert(max and max > min, "range of " .. tostring(clip:match("file%s*=%s*([^,]+)")) .. " : distanceMin missing")
+  end
+  assert(clips >= 9, "sound clips read : " .. clips)
+  print("  ok : un bruit à l'allumage, un à l'extinction, « Déséquiper » compris ; " .. clips .. " sons affaiblis avec la distance")
+end
+
 print("== chargeur de batterie : noms des choix du menu (PSB_Charger.lua)")
 -- menu du clic droit simplifié, mêmes règles que ISContextMenu du jeu 42.22.2 (options, sous-menus numérotés,
 -- insertOptionAfter, removeOptionByName, addGetUpOption → param1 = action, param2 = chargeur, param4 = batterie)
@@ -628,4 +659,20 @@ for _, f in ipairs({ "shared/PlasmaSaber/PSB_Core.lua", "shared/TimedActions/Pla
   end
 end
 print("  ok : noms Ray Saber / Sabre à rayons (objets, recettes, menu du chargeur, options), plus de « plasma », FR = EN, mêmes clés en ES, ES_MX, ES_CL, AR, PTBR, RU et CN avec le nom « Knox Ray Saber », vouvoiement, identifiants gardés, chaînes Lua ASCII")
+-- 0.2.12 : une arme qui se porte à la ceinture ou à l'étui a son bruit quand on l'y range et quand on l'en décroche
+-- (ISAttachItemHotbar et ISDetachItemHotbar ne jouent rien si l'objet n'en nomme pas). Toutes les armes du jeu en ont un (plus de 300).
+do
+    local seen = 0
+    for _, path in ipairs({ MOD .. "/scripts/PlasmaSaber/PSB_Items.txt" }) do
+        local f = assert(io.open(path)); local text = f:read("a"); f:close()
+        for name, block in text:gmatch("\n%s*item (%w+)%s*(%b{})") do
+            if block:find("AttachmentType", 1, true) then
+                seen = seen + 1
+                assert(block:find("AttachSound = %w+Attach,") and block:find("DetachSound = %w+Detach,"), name .. " : muette à la ceinture")
+            end
+        end
+    end
+    assert(seen == 1, "armes portées à la ceinture ou à l'étui : " .. seen)
+    print("  ok : 1 arme(s) avec leur bruit de ceinture ou d'étui")
+end
 print("ALL OK")

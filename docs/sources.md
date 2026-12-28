@@ -49,6 +49,9 @@ appelé par son nom, jamais copié :
 | L'état allumé voyage et se sauvegarde avec l'objet ; le modèle posé d'une arme sans `WorldStaticModel` est son modèle d'arme | `InventoryItem.save`, `load`, `setActivated`, `isEmittingLight` ; `HandWeapon.getStaticModel` |
 | Lumière ajoutée par le Lua, gardée seulement en mémoire | `IsoCell.addLamppost`, `removeLamppost` (`lamppostPositions`), `IsoLightSource` |
 | Le son d'allumage d'un objet ne joue que s'il est chez un joueur de cet ordinateur | `InventoryItem.playActivateDeactivateSound`, `playSoundOnPlayer` |
+| … et jamais pour une arme en 42.23 : `HandWeapon` a ses propres méthodes, pour la lampe fixée à l'arme (0.2.12 : `character:playSound` du nom donné par l'objet) | `HandWeapon.playActivateSound`, `playDeactivateSound`, `InventoryItem.getSoundByID` |
+| Un son de fichier baisse à partir de `distanceMin`, 10 cases d'origine | `GameSoundScript`, `GameSoundClip.distanceMin` |
+| Un son de fichier ne suit pas le réglage de volume du jeu, sauf par le volume propre au son | `FMODManager.channelGroupInGameNonBankSounds`, `GameSound.setUserVolume`, `SystemDisabler.setEnableAdvancedSoundOptions` |
 | Modèle, état allumé et `modData` sauvegardés | `HandWeapon.save`, `InventoryItem.save` |
 | Prise en main du katana | `media/scripts/generated/models_weapons.txt` (`Katana`), `media/models_X/weapons/2handed/Katana.x` |
 | Un son de script `loop = true` boucle, même en `.wav` | `GameSoundScript.Load`, `FMODSoundEmitter$FileSound.tick` |

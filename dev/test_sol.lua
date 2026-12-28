@@ -203,8 +203,10 @@ local function newItem(ft)
   function it:canBeActivated() return self.weapon end
   function it:isActivated() return self.act end
   function it:setActivated(v) self.act = v end
-  function it:playActivateDeactivateSound() self.sounds = (self.sounds or 0) + 1 end
-  function it:playDeactivateSound() self.sounds = (self.sounds or 0) + 1 end
+  -- 0.2.12 : muets pour une arme en 42.23 (HandWeapon : seulement la lampe fixée à l'arme) ; le nom du son reste donné
+  function it:playActivateDeactivateSound() end
+  function it:playDeactivateSound() end
+  function it:getSoundByID(id) return ({ Activate = "PSB_Ignite", Deactivate = "PSB_Retract" })[id] end
   function it:getWeaponSprite() return self.sprite end
   function it:setWeaponSprite(s) self.sprite = s end
   function it:getDoorDamage() return self._setDoorDamage or 1 end   -- 1 : le script de l'objet
@@ -263,7 +265,8 @@ function player:isLocalPlayer() return true end
 function player:getPlayerNum() return 0 end
 function player:getOnlineID() return 20 end
 function player:getEmitter() return emitter end
-function player:playSound() end
+local retracts = 0                                      -- bruits d'extinction entendus
+function player:playSound(n) if n == "PSB_Retract" then retracts = retracts + 1 end end
 function player:resetEquippedHandsModels() end
 function player:isTimedActionInstant() return true end
 function getSpecificPlayer() return player end
@@ -404,7 +407,7 @@ assert(s1:isActivated() and s1.sprite == "PlasmaSaber.SaberLit", "allumé en mai
 drop(s1, 105, 100, 0)
 assert(s1:isActivated(), "lâché : la lame reste allumée")
 near(PSB.groundSince(s1), 10.0, "heure de pose")
-assert(s1.sounds == nil, "pas de son d'extinction en le lâchant")
+assert(retracts == 0, "pas de son d'extinction en le lâchant")
 scan()
 assert(#lamps == 1 and lamps[1].x == 105 and lamps[1].y == 100 and lamps[1].z == 0, "une lumière sur sa case")
 assert(lamps[1].radius == 2 and lamps[1].r > lamps[1].b and lamps[1].r <= 0.7, "rayon 2, blanc chaud, faible")
@@ -458,12 +461,13 @@ ok("cellule retirée tout de suite : 25 %, pas 50 %")
 say("== ranger le sabre (sac, ceinture) l'éteint toujours, sans heure de pose")
 local s5 = newSaber(0.5)
 ignite(s5); NOW = 50.0
-local sentBefore = synced.activated
+local sentBefore, retractsBefore = synced.activated, retracts
 unequipFor(s5, nil)
-assert(not s5:isActivated() and s5.sounds == 1 and synced.activated == sentBefore + 1, "le jeu l'éteint au début du rangement, avec le son et l'envoi")
+assert(not s5:isActivated() and synced.activated == sentBefore + 1, "le jeu l'éteint au début du rangement, avec l'envoi")
 passes(6)
 assert(not s5:isActivated() and PSB.groundSince(s5) == nil, "rangé : éteint, pas d'heure")
-ok("rangé : éteint comme dans le jeu")
+assert(retracts == retractsBefore + 1, "rangé allumé : un bruit d'extinction, un seul (" .. (retracts - retractsBefore) .. ")")
+ok("rangé : éteint comme dans le jeu, avec son bruit une fois")
 
 say("== lâcher annulé : éteint après 5 s, le temps compté")
 local s6 = newSaber(0.5)

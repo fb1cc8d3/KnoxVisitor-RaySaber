@@ -7,7 +7,7 @@
     "Sandbox_PlasmaSaber_HitCost": "每次命中消耗电量 (%%)",
     "Sandbox_PlasmaSaber_HitCost_tooltip": "光刃开启时每次命中消耗的电量比例. 0.5 = 每节电池可命中200次.",
     "Sandbox_PlasmaSaber_DamageMultiplier": "光剑伤害倍率",
-    "Sandbox_PlasmaSaber_DamageMultiplier_tooltip": "开启的光刃的伤害倍率. 1 = 正常. 开启\"开启的光刃一击杀死僵尸\"时, 对僵尸没有任何影响.",
+    "Sandbox_PlasmaSaber_DamageMultiplier_tooltip": "开启的光刃的伤害倍率. 1 = 正常. 开启\"开启的光刃一击杀死僵尸\"时, 对僵尸不起任何作用.",
     "Sandbox_PlasmaSaber_LootMultiplier": "光剑物资倍率",
     "Sandbox_PlasmaSaber_LootMultiplier_tooltip": "按此倍率调整光剑及其电池的出现频率. 0 = 从不, 1 = 正常."
 }

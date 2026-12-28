@@ -316,6 +316,10 @@ function PSB.applyState(saber, character)
     return true
 end
 
+-- 0.2.12 : par numéro d'objet, dernier état mis par ce jeu ; un sabre éteint sans passer par setLit (le jeu, au début de
+-- « Déséquiper ») a encore true : checkPlayer joue alors son bruit
+PSB.heard = PSB.heard or {}
+
 -- Allume / éteint sans condition (les vérifications sont faites avant). Appelé là où l'action a lieu.
 -- reason : pourquoi (pour les lignes de test du journal).
 function PSB.setLit(character, saber, lit, playSound, reason)
@@ -329,10 +333,21 @@ function PSB.setLit(character, saber, lit, playSound, reason)
     if isClient() and character then
         syncItemActivated(character, saber)
     end
-    if playSound and not isServer() then
-        saber:playActivateDeactivateSound()
+    if not isServer() then
+        PSB.heard[saber:getID()] = lit
+        if playSound then PSB.playLit(character, saber, lit) end
     end
     PSB.applyState(saber, character)
+end
+
+-- Le bruit d'allumage ou d'extinction (0.2.12). En 42.23, le jeu ne le joue plus pour une arme : HandWeapon a ses propres
+-- playActivateSound et playDeactivateSound, qui ne servent que la lampe fixée à l'arme. saber:playActivateDeactivateSound
+-- était donc muette dans les trois modes (essai du 28/12/2026 : lampe torche entendue, sabre non). character:playSound
+-- l'envoie aussi aux joueurs proches.
+function PSB.playLit(character, saber, lit)
+    PSB.heard[saber:getID()] = lit
+    local name = saber:getSoundByID(lit and "Activate" or "Deactivate")
+    if character and name then character:playSound(name) end
 end
 
 -- Retire de la charge. Renvoie la nouvelle charge. Seulement en solo ou sur le serveur.

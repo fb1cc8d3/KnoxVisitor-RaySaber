@@ -281,11 +281,12 @@ rien n'apparaissait dans les laboratoires.
 ## Ce que le mod change dans le jeu de base
 
 Aucun fichier du jeu n'est remplacé. Le mod ajoute ses objets aux listes de butin sans en retirer. Il enveloppe
-six fonctions du jeu ; pour tous les autres objets, il rend la main à la version du jeu :
+sept fonctions du jeu ; pour tous les autres objets, il rend la main à la version du jeu :
 
 | Fonction du jeu | Fichier du mod | Ce que le mod fait |
 |---|---|---|
 | `ISInventoryPaneContextMenu.onActivateItem` | `PSB_Client.lua` | menu *Allumer / Éteindre* : pour le sabre seulement, vérifie la cellule et la charge |
+| `ISEquipWeaponAction:perform` | `PSB_Client.lua` | appelle toujours le jeu ; retient le sabre équipé, pour que changer de prise (autre main, deux mains) ne l'éteigne pas (0.2.10) |
 | `ISUnequipAction:start` | `PSB_Drop.lua` | sabre allumé tenu en main, posé ou placé : refait le `start()` du jeu sans éteindre la lame |
 | `ISUnequipAction:complete` | `PSB_Drop.lua` | appelle toujours le `complete()` du jeu, puis rallume la lame posée et note l'heure ; sabre rangé ou posé éteint : modèle sans lame |
 | `ISConnectCarBatteryToChargerAction:complete` | `PSB_CellActions.lua` | convertit d'abord une ancienne cellule, puis appelle le jeu |

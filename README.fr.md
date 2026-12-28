@@ -11,7 +11,7 @@ Ce mod ajoute le **Sabre à rayons**, une arme à deux mains à trouver ou à fa
 zombie et la lame éclaire autour de vous ; éteint, ce n'est qu'une poignée en métal. Il marche avec une **Cellule de
 sabre à rayons**, que vous rechargez sur le *Chargeur de batterie* du jeu.
 
-Version **0.2.11** · Build 42.22+ · solo · multijoueur en test · 6 langues · Mod ID `PlasmaSaber` · Workshop : [3851404615](https://steamcommunity.com/sharedfiles/filedetails/?id=3851404615)
+Version **0.2.12** · Build 42.22+ · solo · multijoueur en test · 6 langues · Mod ID `PlasmaSaber` · Workshop : [3851404615](https://steamcommunity.com/sharedfiles/filedetails/?id=3851404615)
 
 <!-- in-game animation: coming -->
 
@@ -228,7 +228,7 @@ Qui exécute quoi, risques connus, comment tester à plusieurs : [docs/multijoue
   défaut. Une partie de l'époque « Plasma Saber » garde ses sabres, ses cellules et ses réglages (même Mod ID).
 - **Retirer le mod** : les sabres et les cellules disparaissent de la partie. Faites d'abord une copie de la
   sauvegarde.
-- **Fichiers du jeu** : aucun n'est remplacé. Le mod ajoute ses objets au butin et enveloppe six fonctions du jeu,
+- **Fichiers du jeu** : aucun n'est remplacé. Le mod ajoute ses objets au butin et enveloppe sept fonctions du jeu,
   en lui rendant la main pour tout le reste : [docs/technique.md](docs/technique.md).
 - **Autres mods** : chargé sans erreur avec les autres mods de la série Knox. Aucun conflit connu.
 

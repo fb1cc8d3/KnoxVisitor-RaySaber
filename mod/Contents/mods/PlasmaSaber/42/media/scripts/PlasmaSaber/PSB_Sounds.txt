@@ -1,7 +1,8 @@
 /*
     Ray Saber : les sons (fichiers .wav générés par make_assets.py, dossier du projet).
     Le coup et le mouvement ont plusieurs variantes : le jeu en tire une au hasard.
-    distanceMax = distance (en cases) jusqu'où le son s'entend.
+    distanceMax = distance (en cases) jusqu'où le son s'entend. distanceMin = distance où il commence à baisser, 10 si elle
+    manque : à écrire dès que distanceMax vaut 10 ou moins, sinon le son arrive à pleine force à toute distance.
     PSB_Hum (bourdonnement de la lame allumée) est lancé et arrêté par le Lua. Il reste discret :
     c'est un bruit de fond permanent (0.6 → 0.2 en v0.1.4, → 0.06 en v0.1.5, à la demande du joueur).
     Chaque joueur peut le régler de 0 à 300 % dans Options > Mods > Knox Ray Saber ; les autres
@@ -42,6 +43,7 @@ module Base
         {
             file = media/sound/PSB_Hum.wav,
             distanceMax = 10,
+            distanceMin = 1,
             volume = 0.06,
         }
     }
@@ -112,6 +114,7 @@ module Base
         {
             file = media/sound/PSB_Fizzle.wav,
             distanceMax = 8,
+            distanceMin = 1,
             volume = 0.8,
         }
     }
@@ -124,6 +127,7 @@ module Base
         {
             file = media/sound/PSB_LowCell.wav,
             distanceMax = 6,
+            distanceMin = 1,
             volume = 0.6,
         }
     }
@@ -136,6 +140,7 @@ module Base
         {
             file = media/sound/PSB_CellIn.wav,
             distanceMax = 6,
+            distanceMin = 1,
             volume = 0.8,
         }
     }
@@ -148,6 +153,7 @@ module Base
         {
             file = media/sound/PSB_CellOut.wav,
             distanceMax = 6,
+            distanceMin = 1,
             volume = 0.8,
         }
     }

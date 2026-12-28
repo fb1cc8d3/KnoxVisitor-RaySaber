@@ -2,6 +2,38 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.2.12 — 2026-12-28
+
+**Le sabre s'allumait et s'éteignait sans bruit** depuis une mise à jour du jeu. Il siffle de nouveau, y compris quand on le range
+allumé, une seule fois chez vous et chez les joueurs proches.
+
+- **Les sons du mod suivent enfin le réglage *Volume des sons* du jeu.** Ils l'ignoraient : à 2 sur 10, ils arrivaient à
+  pleine force, et même à 0 on les entendait. C'est un défaut du jeu, qui touche les sons de tous les mods. Ils se taisent
+  maintenant à 0, et baissent avec le reste. À 8 sur 10, ils sont donc un peu moins forts qu'avant.
+- **Des petits bruits s'entendaient très loin à pleine force : raté, cellule mise ou retirée, charge basse.**
+  Ils portent maintenant à leur distance prévue.
+- **Le sabre ne faisait aucun bruit quand on le rangeait à la ceinture**, ni quand on l'en décrochait. Il prend ceux d'une arme du jeu.
+- **En chinois, plusieurs phrases disaient le contraire** : la police chinoise du jeu n'a pas le caractère « 没 » (« pas ») et ne
+  dessine rien à sa place. « Pas de cellule » se lisait « il y a une cellule ». Ces textes emploient maintenant des mots qu'elle sait écrire.
+
+### Technique
+- `PlasmaSaber.playLit` joue le son nommé par l'objet (`getSoundByID`) avec `character:playSound`, qui l'envoie aux joueurs proches.
+  En 42.23, le jeu ne joue plus le son `Activate` / `Deactivate` d'une arme : `HandWeapon` a ses propres
+  `playActivateSound` et `playDeactivateSound`, qui ne servent que la lampe fixée à l'arme. « Déséquiper »
+  éteint le sabre dans le jeu, sans passer par le mod : `PSB_Client.lua` joue alors le bruit manquant.
+- Portée : le jeu affaiblit un son à partir de `distanceMin`, 10 cases d'origine. Un son réglé à 10 cases ou moins (`distanceMax`)
+  n'était donc jamais affaibli. `distanceMin = 1` ajouté à 5 sons.
+- Volume : `lua/client/PlasmaSaber/PSB_Volume.lua`. Le jeu joue un fichier `.wav` dans un groupe à part
+  (`FMODManager.channelGroupInGameNonBankSounds`), dont il ne règle jamais le volume. On recopie le réglage dans le volume par son
+  du jeu (`GameSound:setUserVolume`), qui ne compte que si `SystemDisabler.setEnableAdvancedSoundOptions(true)`. Le jeu
+  remet cette option à faux en quittant la partie : son bouton *Advanced* ne doit pas apparaître dans les options (lu dans le code).
+- `AttachSound` et `DetachSound` ajoutés au sabre : la barre rapide ne joue rien si l'objet n'en nomme pas.
+- Nouvel essai hors jeu `dev/test_volume.lua` : 10 sons, 5 mutations sur 5.
+- `dev/test_saber.lua` et `dev/test_sol.lua` : un bruit à l'allumage, un à l'extinction, « Déséquiper » compris.
+
+### Tests en jeu
+- 42.23.0, solo, serveur dédié à deux et partie hébergée, sans erreur Lua du mod : [docs/essais.md](docs/essais.md).
+
 ## 0.2.11 — 2026-12-28
 
 **La touche et le volume choisis ne se perdent plus.** Il suffisait d'ouvrir les Options du jeu quand le mod n'était pas actif

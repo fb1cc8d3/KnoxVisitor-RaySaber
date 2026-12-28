@@ -26,6 +26,8 @@ module PlasmaSaber
         Icon = PSB_PlasmaSaber,
         Tooltip = Tooltip_PSB_PlasmaSaber,
         AttachmentType = Knife,
+        AttachSound = LeadPipeAttach,
+        DetachSound = LeadPipeDetach,
         MetalValue = 20.0,
 
         /* maniement : celui du katana */

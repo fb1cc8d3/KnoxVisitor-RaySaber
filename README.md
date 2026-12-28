@@ -11,7 +11,7 @@ This mod adds the **Ray Saber**, a two-handed weapon you find or build. Lit, one
 lights up your surroundings; unlit, it is just a metal hilt. It runs on a **Ray Saber Cell** that you recharge on
 the game's *Car Battery Charger*.
 
-Version **0.2.11** · Build 42.22+ · single player · multiplayer in testing · 6 languages · Mod ID `PlasmaSaber` · Workshop: [3851404615](https://steamcommunity.com/sharedfiles/filedetails/?id=3851404615)
+Version **0.2.12** · Build 42.22+ · single player · multiplayer in testing · 6 languages · Mod ID `PlasmaSaber` · Workshop: [3851404615](https://steamcommunity.com/sharedfiles/filedetails/?id=3851404615)
 
 <!-- in-game animation: coming -->
 
@@ -221,7 +221,7 @@ Who runs what, known risks, how to test with several players (in French): [docs/
 - **Existing save**: you can add the mod mid-game; its options take their default values. A save from the "Plasma
   Saber" days keeps its sabers, cells and settings (same Mod ID).
 - **Removing the mod**: sabers and cells vanish from the save. Back up your save first.
-- **Game files**: none replaced. The mod adds its items to the loot and wraps six game functions, handing control
+- **Game files**: none replaced. The mod adds its items to the loot and wraps seven game functions, handing control
   back to the game for everything else: [docs/technique.md](docs/technique.md).
 - **Other mods**: loads without errors alongside the other Knox series mods. No known conflicts.
 

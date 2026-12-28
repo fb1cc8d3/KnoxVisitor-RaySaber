@@ -1,7 +1,7 @@
 {
     "Sandbox_PlasmaSaber": "Knox Ray Saber",
     "Sandbox_PlasmaSaber_OneHitKill": "Um Golpe com a Lâmina Acesa Mata um Zumbi",
-    "Sandbox_PlasmaSaber_OneHitKill_tooltip": "Um golpe que acerta com a lâmina acesa mata o zumbi, seja qual for a saúde dele (até 3 zumbis por golpe). O cabo apagado continua fraco. Desativado: a lâmina acesa causa o dano normal.",
+    "Sandbox_PlasmaSaber_OneHitKill_tooltip": "Um golpe que acerta com a lâmina acesa mata o zumbi, seja qual for a saúde dele (um por golpe, ou até 3 com a opção do jogo \"Ataque Múltiplo com Armas\"). O cabo apagado continua fraco. Desativado: a lâmina acesa causa o dano normal.",
     "Sandbox_PlasmaSaber_CellLifeMinutes": "Duração da Célula (minutos de jogo)",
     "Sandbox_PlasmaSaber_CellLifeMinutes_tooltip": "Quantos minutos de jogo uma célula cheia dura com a lâmina acesa, sem golpear. 240 = 4 horas de jogo (15 minutos reais com a duração do dia padrão).",
     "Sandbox_PlasmaSaber_HitCost": "Carga Gasta por Golpe (%%)",

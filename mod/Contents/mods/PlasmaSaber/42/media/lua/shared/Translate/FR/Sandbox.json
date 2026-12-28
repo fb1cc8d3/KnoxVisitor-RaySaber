@@ -1,7 +1,7 @@
 {
     "Sandbox_PlasmaSaber": "Knox Ray Saber",
     "Sandbox_PlasmaSaber_OneHitKill": "Un coup de lame allumée tue un zombie",
-    "Sandbox_PlasmaSaber_OneHitKill_tooltip": "Un coup porté avec la lame allumée tue le zombie touché, quelle que soit sa santé (jusqu'à 3 zombies par coup). La lame éteinte reste faible. Désactivé : la lame allumée fait ses dégâts normaux.",
+    "Sandbox_PlasmaSaber_OneHitKill_tooltip": "Un coup porté avec la lame allumée tue le zombie touché, quelle que soit sa santé (un seul par coup, ou jusqu'à 3 avec l'option du jeu « Armes multi-coups »). La lame éteinte reste faible. Désactivé : la lame allumée fait ses dégâts normaux.",
     "Sandbox_PlasmaSaber_CellLifeMinutes": "Durée d'une cellule (minutes de jeu)",
     "Sandbox_PlasmaSaber_CellLifeMinutes_tooltip": "Combien de minutes de jeu une cellule pleine tient, lame allumée, sans frapper. 240 = 4 heures de jeu (15 minutes réelles avec la durée de journée par défaut).",
     "Sandbox_PlasmaSaber_HitCost": "Charge utilisée par coup (%%)",

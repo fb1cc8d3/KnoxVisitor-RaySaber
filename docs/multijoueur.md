@@ -37,7 +37,7 @@ sans lame). Depuis la 0.2.6, la charge du sabre ne part plus qu'au joueur qui le
 | Cellule fabriquée à 25 % | le serveur | `syncItemFields` ⏳ |
 | Chargeur de batterie | le jeu (serveur) | rien de propre au mod ⏳ |
 | Bourdonnement | le joueur qui tient le sabre (`client/`) | `emitter:playSound` est relayé aux voisins ; arrêt par identifiant, envoyé aux autres (`sendStopSound`) ⏳ |
-| Volume du bourdonnement, touche | chaque joueur, pour lui | les autres entendent le bourdonnement au volume de base |
+| Volume du bourdonnement, touche | chaque joueur, pour lui | les autres entendent le bourdonnement au volume de base ; à 0, le son n'est pas joué et personne ne l'entend |
 | Lumière de la lame | chaque joueur | lumière d'un objet tenu en main allumé, calculée par le jeu ⏳ |
 | Poser le sabre allumé (0.2.1) | `start()` chez le joueur, `complete()` sur le serveur | la lame reste allumée des deux côtés ; le serveur note l'heure de pose dans le sabre, qui part au sol avec l'objet et arrive chez tous les joueurs, avec son modèle à lame. Depuis la 0.2.5, la copie du serveur prend aussi le modèle **sans** lame dès qu'un sabre éteint est posé ou rangé (`PSB_Drop.lua`), et chaque minute pour chaque sabre porté (sac, ceinture) : un sabre éteint puis posé ne montre plus sa lame au sol chez les autres ⏳ |
 | Lueur d'un sabre posé allumé (0.2.1) | chaque joueur (`client/`), pour lui | chacun allume sa propre petite lumière, pour ses sabres et ceux des autres ; rien n'est envoyé ⏳ |
@@ -69,7 +69,7 @@ Lus dans le code du mod et du jeu, ⏳ à vérifier à plusieurs :
   les premiers coups pourraient y compter comme lame éteinte. Avec l'option activée, le coup tue quand même (le mod
   regarde si la lame est allumée, pas ses dégâts) ;
 - la conversion des anciennes cellules à l'ouverture de la partie ne se fait qu'en solo ;
-- le volume du bourdonnement ne change que ce que vous entendez ; l'arrêt du bourdonnement chez les autres joueurs
+- le volume du bourdonnement ne change que ce que vous entendez, sauf à 0 : le son est arrêté pour tous ; l'arrêt du bourdonnement chez les autres joueurs
   n'est pas vérifié ;
 - ✅ corrigé en 0.2.9 : « Retirer la cellule » puis « Insérer une cellule » mis en file d'un coup, la seconde action
   était annulée. Le `complete()` du serveur retire la cellule avant que l'action ne finisse chez le joueur ;

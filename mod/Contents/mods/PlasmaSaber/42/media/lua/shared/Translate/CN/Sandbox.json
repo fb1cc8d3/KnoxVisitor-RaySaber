@@ -1,7 +1,7 @@
 {
     "Sandbox_PlasmaSaber": "Knox Ray Saber",
     "Sandbox_PlasmaSaber_OneHitKill": "开启的光刃一击杀死僵尸",
-    "Sandbox_PlasmaSaber_OneHitKill_tooltip": "开启的光刃命中即可击杀僵尸, 无论其生命值多少 (每次挥砍最多3只僵尸). 关闭的剑柄仍然很弱. 关闭此选项时: 开启的光刃造成正常伤害.",
+    "Sandbox_PlasmaSaber_OneHitKill_tooltip": "开启的光刃命中即可击杀僵尸, 无论其生命值多少 (每次挥砍1只僵尸, 开启游戏选项\"武器群攻\"时最多3只). 关闭的剑柄仍然很弱. 关闭此选项时: 开启的光刃造成正常伤害.",
     "Sandbox_PlasmaSaber_CellLifeMinutes": "电池续航 (游戏内分钟)",
     "Sandbox_PlasmaSaber_CellLifeMinutes_tooltip": "满电电池在光刃开启且不攻击时可持续的游戏内分钟数. 240 = 游戏内4小时 (默认一天长度下为现实15分钟).",
     "Sandbox_PlasmaSaber_HitCost": "每次命中消耗电量 (%%)",

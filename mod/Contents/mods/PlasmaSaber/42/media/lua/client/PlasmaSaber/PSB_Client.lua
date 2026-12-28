@@ -71,12 +71,59 @@ ISInventoryPaneContextMenu.onActivateItem = function(light, player)
     return vanillaActivate(light, player)
 end
 
+-- 0.2.11 : le jeu (42.23) perd les réglages des mods qui ne sont pas actifs quand on accepte ses Options. ModOptions.ini est vidé
+-- si aucun mod actif n'a de réglages (MainOptions ne l'a alors pas lu) ; sinon leurs lignes sont collées en une seule, qu'il
+-- ne sait plus relire. Le mod garde donc sa copie. Il relit les deux avant le jeu ; une ligne saine, que le jeu lit ensuite,
+-- l'emporte.
+local OWN_FILE = "PlasmaSaber_options.ini"
+
+local function optionHead(options, option)
+    return option.type .. "|" .. options.modOptionsID .. "|" .. option.id .. "|"
+end
+
+local function readOptions(options)
+    for _, name in ipairs({ "ModOptions.ini", OWN_FILE }) do
+        local file = getFileReader(name, false)
+        local line = file and file:readLine()
+        local found = {}
+        while line do
+            for _, option in ipairs(options.data or {}) do
+                local _, last = string.find(line, optionHead(options, option), 1, true)
+                local digits = last and not found[option.id] and string.match(string.sub(line, last + 1), "^%d+")
+                if digits then
+                    found[option.id] = true
+                    if option.type == "keybind" then option.key = tonumber(digits) else option.value = tonumber(digits) end
+                end
+            end
+            line = file:readLine()
+        end
+        if file then file:close() end
+    end
+end
+
+-- La copie : à chaque « Accepter », et au début d'une partie ou au menu, une fois ModOptions.ini lu par le jeu.
+local function keepOptions(options)
+    local file = getFileWriter(OWN_FILE, true, false)
+    if not file then return end
+    for _, option in ipairs(options.data or {}) do
+        local value = option.value
+        if option.type == "keybind" then value = option.element and option.element.keyCode or option.key end
+        file:write(optionHead(options, option) .. tostring(value) .. "\r\n")
+    end
+    file:close()
+end
+
 -- Touche du clavier (joueur 1).
 local options = PZAPI.ModOptions:create("PlasmaSaber", getText("UI_PSB_ModOptions"))
 PSB.keyToggle = options:addKeyBind("toggle", getText("UI_PSB_KeyToggle"), Keyboard.KEY_APOSTROPHE, getText("UI_PSB_KeyToggle_tooltip"))
 -- Volume du bourdonnement, pour ce joueur seulement : 100 = volume du script (PSB_Sounds.txt),
 -- 0 = coupé, jusqu'à 300.
 PSB.humVolume = options:addSlider("humVolume", getText("UI_PSB_HumVolume"), 0, 300, 10, 100, getText("UI_PSB_HumVolume_tooltip"))
+readOptions(options)
+options.apply = keepOptions
+local function keepNow() keepOptions(options) end
+Events.OnMainMenuEnter.Add(keepNow)
+Events.OnGameStart.Add(keepNow)
 
 local function humFactor()
     local v = PSB.humVolume and tonumber(PSB.humVolume:getValue()) or 100

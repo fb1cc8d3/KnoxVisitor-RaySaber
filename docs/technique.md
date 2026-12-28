@@ -37,7 +37,8 @@ Valeurs (`PlasmaSaber.STATS`, `PSB_Core.lua`), à comparer au katana du jeu (`me
 | Solidité | 20, s'use 1 coup sur 40 | 20, s'use 1 coup sur 40 | 10, s'use 1 coup sur 15 |
 | Sons | ceux du tuyau en plomb | mouvement, coups, coups au sol : sons de lame du mod (le reste : tuyau en plomb) | |
 
-Dans les deux états : arme à deux mains (*Armes tranchantes longues*), jusqu'à 3 cibles par coup, poids 1,2,
+Dans les deux états : arme à deux mains (*Armes tranchantes longues*), jusqu'à 3 cibles par coup (si l'option du jeu
+*Armes multi-coups*, `MultiHitZombies`, est cochée : elle ne l'est qu'en Outbreak et Rising ; sinon une seule), poids 1,2,
 s'accroche comme un couteau (`PSB_Items.txt`).
 
 ## Prise en main

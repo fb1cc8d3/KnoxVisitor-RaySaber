@@ -528,12 +528,29 @@ end
 -- (DeadCharacterPacket.processClient → IsoGameCharacter.dieNetwork → Kill).
 PSB.KILL_HEALTH = 0.0001
 
+-- 0.2.11 : « Défense maximum des armures de zombies » (option du jeu, 85 d'origine) à 100 : un gilet pare-balles arrête tout
+-- (dégâts à 0), la santé descendue à presque rien ne passait jamais à zéro, et le mod la rendait : le zombie ne mourait pas,
+-- même en vingt coups. Un coup que le jeu ignore pour une autre raison garde ses dégâts : on ne tue pas à sa place.
+function PSB.armorStops(attacker, damage)
+    if (tonumber(damage) or 1) > 0 then return false end
+    if instanceof(attacker, "IsoPlayer") and attacker:isDoShove() then return false end   -- poussée : jamais de dégâts
+    local lore = SandboxVars and SandboxVars.ZombieLore
+    return lore ~= nil and (tonumber(lore.ZombiesMaxDefense) or 85) >= 100
+end
+
+-- Là où le jeu décide (solo, serveur) : le jeu transmet ensuite la mort aux joueurs.
+function PSB.killArmored(zombie, hit)
+    if instanceof(hit.attacker, "IsoPlayer") then hit.attacker:setZombieKills(hit.attacker:getZombieKills() + 1) end
+    zombie:Kill(hit.weapon, hit.attacker)
+    PSB.sendKills(hit.attacker)
+end
+
 -- Zombies dont la santé a été descendue : zombie → santé d'avant le coup. Kahlua n'a pas next() :
 -- on tient le compte nous-mêmes.
 local doomed = {}
 local doomedCount = 0
 
-local function doom(zombie, attacker)
+local function doom(zombie, attacker, weapon, damage)
     local health, d = zombie:getHealth(), doomed[zombie]
     -- Deux coups avant le tick : on garde la santé d'avant le premier et tous les attaquants. Le jeu peut ignorer le
     -- premier et tuer avec le second (0.2.10).
@@ -545,6 +562,7 @@ local function doom(zombie, attacker)
         doomed[zombie] = d
     end
     if attacker ~= nil then d.attackers[attacker] = true end
+    if PSB.armorStops(attacker, damage) then d.armored = { attacker = attacker, weapon = weapon } end
     if health <= PSB.KILL_HEALTH then return end
     zombie:setHealth(PSB.KILL_HEALTH)
     PSB.log(string.format("one-hit kill: health %.2f -> %.4f", health, zombie:getHealth()))
@@ -556,7 +574,7 @@ local function restoreIgnored()
     if doomedCount == 0 then return end
     local list = {}
     for zombie, d in pairs(doomed) do
-        table.insert(list, { zombie = zombie, health = d.health, attackers = d.attackers })
+        table.insert(list, { zombie = zombie, health = d.health, attackers = d.attackers, armored = d.armored })
     end
     doomed = {}
     doomedCount = 0
@@ -564,6 +582,9 @@ local function restoreIgnored()
         local zombie = e.zombie
         if zombie:isDead() then
             for attacker in pairs(e.attackers) do PSB.sendKills(attacker) end
+        elseif e.armored and not isClient() and math.abs(zombie:getHealth() - PSB.KILL_HEALTH) < PSB.KILL_HEALTH * 0.01 then
+            PSB.log("one-hit kill: all the damage stopped by armor, killed by the mod")
+            PSB.killArmored(zombie, e.armored)
         elseif e.health ~= nil and math.abs(zombie:getHealth() - PSB.KILL_HEALTH) < PSB.KILL_HEALTH * 0.01 then
             zombie:setHealth(e.health)
             if isClient() then
@@ -586,7 +607,7 @@ local function onWeaponHitCharacter(attacker, target, weapon, damage)
     -- D'abord le coup mortel, de tous les côtés : la consommation qui suit peut vider la cellule et
     -- éteindre la lame, mais ce coup-ci a été porté lame allumée.
     if PSB.oneHitKill() and instanceof(target, "IsoZombie") and not target:isDead() then
-        doom(target, attacker)
+        doom(target, attacker, weapon, damage)
     end
     -- La charge ne baisse que là où le jeu décide (solo ou serveur).
     if isClient() then return end

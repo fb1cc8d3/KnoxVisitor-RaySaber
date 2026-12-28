@@ -3,5 +3,5 @@
     "UI_PSB_KeyToggle": "Ignite / retract the saber",
     "UI_PSB_KeyToggle_tooltip": "Turns the ray saber you are holding on or off.",
     "UI_PSB_HumVolume": "Blade hum volume",
-    "UI_PSB_HumVolume_tooltip": "Background hum of the lit blade. 100 = normal, 0 = off. Only changes what you hear, not other players."
+    "UI_PSB_HumVolume_tooltip": "Background hum of your lit blade. 100 = normal, 0 = off. Only changes the hum of your own blade; at 0, nobody hears it."
 }

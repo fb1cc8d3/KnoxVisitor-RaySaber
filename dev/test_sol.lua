@@ -341,6 +341,8 @@ ISInventoryPaneContextMenu = { onActivateItem = function() end, transferIfNeeded
 ISContextMenu = { getNew = function() return {} end }
 local queue = {}
 ISTimedActionQueue = { queues = {}, add = function(a) table.insert(queue, a) end }
+getFileReader = function() return nil end   -- ModOptions.ini : voir test_reglages.lua
+getFileWriter = function() return nil end
 PZAPI = { ModOptions = { create = function() return {
   addKeyBind = function(_, _, _, key) return { getValue = function() return key end } end,
   addSlider = function() return { getValue = function() return 100 end } end } end } }

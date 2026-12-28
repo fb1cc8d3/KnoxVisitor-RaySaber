@@ -2,6 +2,40 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.2.11 — 2026-12-28
+
+**La touche et le volume choisis ne se perdent plus.** Il suffisait d'ouvrir les Options du jeu quand le mod n'était pas actif
+(au menu principal, dans une partie ou sur un serveur sans lui) et de cliquer sur *Accepter* : au retour, la touche du sabre et le
+volume du bourdonnement étaient ceux d'origine. C'est un défaut du jeu, qui touche tous les mods ; le sabre
+garde maintenant sa propre copie de ses réglages.
+
+**Volume du bourdonnement à 0** : l'infobulle disait que les autres joueurs l'entendaient toujours. À 0, le son n'est pas joué, et
+personne ne l'entend ; l'infobulle et le README le disent.
+
+**Zombies en gilet pare-balles, option du jeu *Défense maximum des armures de zombies* à 100** (85 d'origine) : la lame
+allumée ne les tuait jamais au torse, même en vingt coups, sans rien dire. Un coup tue maintenant aussi ceux-là.
+
+**« Jusqu'à 3 zombies par coup »** n'est vrai qu'avec l'option du jeu *Armes multi-coups*, qui est coupée en Apocalypse : sinon
+c'est un seul. Les textes le disent.
+
+### Technique
+
+- `PSB_Core.lua` (`PSB.armorStops`, `PSB.killArmored`) : à 100, les dégâts du jeu valent 0, la santé descendue à presque rien ne passe
+  pas à zéro, et le mod la rendait. Là où le jeu décide (solo, serveur), le mod tue. Un coup que le jeu ignore pour une autre raison
+  garde ses dégâts : rien ne change. Essayé avec les vraies classes du jeu, sans fenêtre.
+- Quand on accepte les Options sans le mod, le jeu (42.23) vide `ModOptions.ini` si aucun mod actif n'a de réglages
+  (`MainOptions` ne l'a alors pas lu) ; sinon il y recolle les lignes des mods inactifs sans fin de ligne, et ne sait plus les
+  relire. `PSB_Client.lua` (`readOptions`, `keepOptions`) garde sa propre copie, `PlasmaSaber_options.ini`, et relit les deux avant le jeu.
+- `dev/test_reglages.lua` (nouveau) : fichier vidé, collé, sain, vieille copie ; 7 mutations sur 7.
+
+### Tests en jeu
+
+- ✅ Solo, 28/12/2026 (jeu 42.23.0, banc de pz-modkit, filmé) : touche et volume choisis et acceptés, puis une partie sans le
+  mod où les Options sont acceptées (`ModOptions.ini` tombe à 0 octet), puis retour avec le mod sans relancer le jeu : les deux
+  réglages sont là. Réglages propres à chaque joueur : la même chose vaut sur un serveur.
+- ✅ Zombies en gilet, armure à 100, même jour, solo, serveur dédié et partie hébergée, filmé : sept vrais coups de sabre sur sept
+  tuent, et comptent pour le joueur ; un coup sans aucun dégât (donné au moteur du jeu par le banc) tue aussi. À 85, il ne tue pas.
+
 ## 0.2.10 — 2026-12-28
 
 **Une cellule en double et une cellule vidée**, trouvées en relisant le mod par situations de jeu, puis reproduites

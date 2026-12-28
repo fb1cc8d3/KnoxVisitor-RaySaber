@@ -118,6 +118,9 @@ function player:getSecondaryHandItem() return self.sec end
 function player:isHandItem(it) return it == self.prim or it == self.sec end
 function player:isDead() return false end
 function player:isAsleep() return false end
+function player:isDoShove() return self.doShove == true end
+function player:getZombieKills() return self.kills or 0 end
+function player:setZombieKills(v) self.kills = v end
 function player:isLocalPlayer() return true end
 function player:getPlayerNum() return 0 end
 function player:getEmitter() return emitter end
@@ -147,6 +150,8 @@ ISConnectCarBatteryToChargerAction = { complete = function(self)
 ISFixAction = { complete = function() return true end }   -- réparation du jeu (le mod l'enveloppe, 0.2.9)
 ISInventoryPaneContextMenu = { onActivateItem = function() print("  VANILLA activate") end, transferIfNeeded = function() end, addToolTip = function() return {} end }
 HUMVOL = 100
+getFileReader = function() return nil end   -- ModOptions.ini : voir test_reglages.lua
+getFileWriter = function() return nil end
 PZAPI = { ModOptions = { create = function() return {
   addKeyBind = function(self, id, n, key) return { getValue = function() return key end } end,
   addSlider = function(self, id, n, mn, mx, step, v) return { getValue = function() return HUMVOL end } end } end } }
@@ -336,6 +341,26 @@ tick()
 assert(not ig.dead and ig:getHealth() == igh, "ignored hit: health restored")
 tick(); assert(ig:getHealth() == igh, "nothing on the next tick")
 print("  ok : coup ignoré par le jeu : santé rendue à l'identique au tick suivant")
+do   -- 0.2.11 : gilet pare-balles et « Défense maximum des armures de zombies » à 100 : dégâts à 0, le jeu ne tue jamais
+  local function strike(damage, applied, max, client)
+    local z = Zombie(1.5)
+    function z:Kill() self.dead, self.killed = true, (self.killed or 0) + 1 end
+    SandboxVars.ZombieLore = { ZombiesMaxDefense = max }
+    local real = isClient
+    if client then isClient = function() return true end end
+    hitZ(z, saber, damage, applied); tick()
+    isClient = real
+    SandboxVars.ZombieLore = nil
+    return z
+  end
+  local k = player:getZombieKills()
+  local z = strike(0, true, 100)
+  assert(z.dead and z.killed == 1 and player:getZombieKills() == k + 1, "armor at 100: killed by the mod, counted once")
+  z = strike(0, true, 85); assert(not z.dead and z.h == 1.5, "default armor: a hit without damage does not kill")
+  z = strike(8.0, false, 100); assert(not z.dead and z.h == 1.5, "armor at 100: a hit the game ignores does not kill")
+  z = strike(0, true, 100, true); assert(not z.dead and z.h == 1.5, "a player's game in multiplayer: the server decides")
+  print("  ok : armure qui arrête tout (option du jeu à 100) : tué par le mod ; sinon non")
+end
 local low = Zombie(0.00005); hitZ(low, saber, 8.0, false); tick()
 assert(low.sets == 0, "health already below the threshold is left alone")
 print("  ok : santé déjà sous 0,0001 laissée telle quelle")

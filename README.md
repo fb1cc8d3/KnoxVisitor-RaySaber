@@ -11,7 +11,7 @@ This mod adds the **Ray Saber**, a two-handed weapon you find or build. Lit, one
 lights up your surroundings; unlit, it is just a metal hilt. It runs on a **Ray Saber Cell** that you recharge on
 the game's *Car Battery Charger*.
 
-Version **0.2.10** · Build 42.22+ · single player · multiplayer in testing · 6 languages · Mod ID `PlasmaSaber` · Workshop: [3851404615](https://steamcommunity.com/sharedfiles/filedetails/?id=3851404615)
+Version **0.2.11** · Build 42.22+ · single player · multiplayer in testing · 6 languages · Mod ID `PlasmaSaber` · Workshop: [3851404615](https://steamcommunity.com/sharedfiles/filedetails/?id=3851404615)
 
 <!-- in-game animation: coming -->
 
@@ -34,8 +34,8 @@ All five in one click: [the Knox series collection](https://steamcommunity.com/s
 
 - **Find it or build it**: very rare in laboratories, army storage, pawn shops and comic stores; or put one
   together yourself at Electrical 5.
-- **Ignite it** with a right-click or a key: one hit with the lit blade kills a zombie, up to 3 per swing (sandbox
-  option, on by default).
+- **Ignite it** with a right-click or a key: one hit with the lit blade kills a zombie (sandbox option, on by
+  default).
 - **Light up the night**: the lit blade lights your surroundings; dropped on the ground while lit, it keeps a faint
   glow as long as the cell lasts.
 - **Manage the cell**: it drains while the blade is lit (4 in-game hours) and with every hit; recharge it on the
@@ -141,7 +141,7 @@ ready-made cells.
    With no cell on you, the option is greyed out.
 2. **Ignite**: saber in hand, right-click > *Turn on*, or the mod's key. "Cell: 87 %" appears, the blade shows up and
    lights your surroundings. No cell or an empty one: a fizzle and "No cell" or "Cell empty".
-3. **Fight**: lit, one hit kills every zombie it touches, whatever its health (up to 3 per swing), and uses 0.5 % of
+3. **Fight**: lit, one hit kills every zombie it touches, whatever its health (one per swing, or up to 3 with the game's *Weapon Multi Hit* option), and uses 0.5 % of
    the charge per zombie. While lit, the cell also drains on its own in 240 in-game minutes (15 real minutes with
    the default day length). At 10 %: "Cell low"; at 0 %: "Cell depleted" and the blade goes out, after a last hit
    that still kills.
@@ -183,7 +183,7 @@ Two-handed weapon (*Long Blade*), weight 1.2; it attaches like a knife.
 | Setting | Default | Effect |
 |---|---|---|
 | *Ignite / retract the saber* | `'` on QWERTY (ù on AZERTY) | turns the saber in your hands on or off (player 1 in split screen) |
-| *Blade hum volume* | 100 | 0 = off, up to 300; only changes what you hear |
+| *Blade hum volume* | 100 | 0 = off, up to 300; only changes the hum of your own blade; at 0, nobody hears it |
 
 ### Sandbox options (page "Knox Ray Saber")
 

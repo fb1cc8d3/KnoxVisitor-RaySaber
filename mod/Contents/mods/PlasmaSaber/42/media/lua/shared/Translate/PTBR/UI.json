@@ -3,5 +3,5 @@
     "UI_PSB_KeyToggle": "Acender / apagar o sabre",
     "UI_PSB_KeyToggle_tooltip": "Acende ou apaga o sabre de raios que você está empunhando.",
     "UI_PSB_HumVolume": "Volume do zumbido da lâmina",
-    "UI_PSB_HumVolume_tooltip": "Zumbido de fundo da lâmina acesa. 100 = normal, 0 = desligado. Só muda o que você ouve, não o que os outros jogadores ouvem."
+    "UI_PSB_HumVolume_tooltip": "Zumbido de fundo da sua lâmina acesa. 100 = normal, 0 = desligado. Só muda o zumbido da sua própria lâmina; em 0, ninguém o ouve."
 }

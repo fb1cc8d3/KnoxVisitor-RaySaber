@@ -11,7 +11,7 @@ Ce mod ajoute le **Sabre à rayons**, une arme à deux mains à trouver ou à fa
 zombie et la lame éclaire autour de vous ; éteint, ce n'est qu'une poignée en métal. Il marche avec une **Cellule de
 sabre à rayons**, que vous rechargez sur le *Chargeur de batterie* du jeu.
 
-Version **0.2.10** · Build 42.22+ · solo · multijoueur en test · 6 langues · Mod ID `PlasmaSaber` · Workshop : [3851404615](https://steamcommunity.com/sharedfiles/filedetails/?id=3851404615)
+Version **0.2.11** · Build 42.22+ · solo · multijoueur en test · 6 langues · Mod ID `PlasmaSaber` · Workshop : [3851404615](https://steamcommunity.com/sharedfiles/filedetails/?id=3851404615)
 
 <!-- in-game animation: coming -->
 
@@ -34,8 +34,8 @@ Les cinq d'un coup : [la collection de la série Knox](https://steamcommunity.co
 
 - **Trouvez-le ou fabriquez-le** : très rare dans les laboratoires, chez l'armée, les prêteurs sur gages et les
   magasins de BD ; ou à monter vous-même avec Électricité 5.
-- **Allumez-le** d'un clic droit ou d'une touche : un coup de lame allumée tue un zombie, jusqu'à 3 par coup
-  (option de partie, activée par défaut).
+- **Allumez-le** d'un clic droit ou d'une touche : un coup de lame allumée tue un zombie (option de partie,
+  activée par défaut).
 - **Éclairez la nuit** : la lame allumée éclaire autour de vous ; posée au sol allumée, elle garde une petite lueur
   tant que la cellule tient.
 - **Gérez la cellule** : elle se vide lame allumée (4 heures de jeu) et à chaque coup ; rechargez-la sur le chargeur
@@ -145,7 +145,7 @@ cellules toutes faites.
 2. **Allumer** : sabre en main, clic droit > *Allumer*, ou la touche du mod. « Cellule : 87 % » s'affiche, la lame
    apparaît et éclaire autour de vous. Sans cellule ou cellule vide : un grésillement et « Pas de cellule » ou
    « Cellule vide ».
-3. **Se battre** : allumé, un coup tue chaque zombie touché, quelle que soit sa santé (jusqu'à 3 par coup), et
+3. **Se battre** : allumé, un coup tue chaque zombie touché, quelle que soit sa santé (un seul par coup, ou jusqu'à 3 avec l'option du jeu *Armes multi-coups*), et
    retire 0,5 % de charge par zombie. Lame allumée, la cellule se vide aussi seule en 240 minutes de jeu (15
    minutes réelles avec la journée par défaut). À 10 % : « Cellule faible » ; à 0 % : « Cellule épuisée » et la lame
    s'éteint, après un dernier coup qui tue encore.
@@ -187,7 +187,7 @@ Arme à deux mains (*Armes tranchantes longues*), poids 1,2 ; elle s'accroche co
 | Réglage | Défaut | Effet |
 |---|---|---|
 | *Allumer / éteindre le sabre* | `'` en QWERTY (ù en AZERTY) | allume ou éteint le sabre tenu en main (joueur 1 en écran partagé) |
-| *Volume du bourdonnement de la lame* | 100 | 0 = coupé, jusqu'à 300 ; ne change que ce que vous entendez |
+| *Volume du bourdonnement de la lame* | 100 | 0 = coupé, jusqu'à 300 ; ne change que le bourdonnement de votre propre lame ; à 0, personne ne l'entend |
 
 ### Options de partie (page « Knox Ray Saber »)
 

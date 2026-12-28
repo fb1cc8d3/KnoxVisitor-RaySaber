@@ -48,5 +48,6 @@ function ISUnequipAction:complete()
     saber:setActivated(true)
     PSB.applyState(saber, nil)      -- modèle à lame (en multijoueur, le serveur ne le met à jour qu'à la minute)
     PSB.markGround(saber)
+    PSB.dropping[saber:getID()] = getTimestampMs()   -- 0.2.10 : le serveur n'appelle pas start()
     return result
 end

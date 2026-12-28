@@ -2,6 +2,90 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.2.10 — 2026-12-28
+
+**Une cellule en double et une cellule vidée**, trouvées en relisant le mod par situations de jeu, puis reproduites
+(banc de pz-modkit, jeu 42.23.0). Une partie en cours prend la version telle quelle.
+
+### Ce qui change pour les joueurs
+
+- En multijoueur, une cellule glissée dans un sac juste avant *Insérer une cellule* ne se dédouble plus : le sabre
+  était chargé et la cellule restait dans le sac.
+- Un sabre ramassé au sol puis rangé aussitôt dans un meuble ne perd plus la charge du temps passé dans le meuble. Sur
+  un serveur où une journée dure 24 h réelles, il y avait jusqu'à une minute pour que cela arrive : 5 minutes au sol
+  puis 10 heures rangé, et la cellule était vide au lieu de 97,9 %.
+- En multijoueur, parti sabre allumé en main puis revenu, vous aviez une lame qui brillait mais n'abîmait presque plus
+  les portes et ne coupait plus les arbres, jusqu'à ce que vous l'éteigniez et le rallumiez.
+- Un sabre allumé ramassé puis relâché dans la même minute de jeu perd bien la charge usée au sol la première fois ;
+  elle était oubliée.
+- Un sabre lâché ou posé allumé juste quand la minute de jeu changeait gardait sa lame au sol sans jamais user sa cellule,
+  et sans lueur. Il use maintenant sa cellule comme les autres.
+- En multijoueur, un sabre lâché allumé pendant que le serveur se figeait plus de 5 secondes s'éteignait, puis montrait
+  au sol une lame sans lueur. Il reste allumé.
+- En multijoueur, un sabre allumé tombé des mains (mort, chute par-dessus une clôture) ou glissé à la souris sur la ceinture
+  s'éteignait, mais les autres joueurs le voyaient encore avec sa lame, au sol ou à la ceinture, jusqu'à ce que quelqu'un le
+  prenne en main.
+- Un sabre allumé s'éteignait quand on changeait de prise : à deux mains, ou dans l'autre main. Il reste allumé, comme une
+  lampe torche.
+- En multijoueur, deux joueurs touchent ensemble un zombie, le jeu ignore le premier coup et le second le tue : le second
+  ne voyait pas ce zombie dans ses tués avant de se reconnecter. Corrigé aussi quand l'autre tient l'arme d'un autre mod Knox.
+- **Écran partagé**, en multijoueur : la charge du sabre et les zombies tués revenaient toujours au joueur 1, même quand
+  le joueur 2 tenait le sabre.
+- **Option *Multiplicateur de butin du sabre* changée sur un serveur en marche** : elle ne comptait qu'au redémarrage suivant. Elle est maintenant
+  prise en compte en 10 minutes de jeu, pour les meubles pas encore ouverts.
+
+- Les infobulles du sabre et de sa cellule avaient des lignes trop longues, qui sortaient de l'écran. Elles sont coupées, dans les
+  9 langues.
+
+### Technique
+
+- `PSB_CellActions.lua` (`PSB_InsertCellAction:complete`) : la cellule est retirée du conteneur où elle est
+  (`getContainer()`), pas de l'inventaire principal : `getItemById` la trouve aussi dans les sacs. Le serveur vérifie
+  aussi que les deux objets reçus sont un sabre et une cellule (`PSB.isCell`).
+- `PSB_Core.lua` : `PSB.settleStowed` (`OnTick`, une fois par seconde réelle, solo et serveur) règle tout de suite un
+  sabre éteint qui garde une heure de pose, au lieu d'attendre la minute de jeu.
+- `PSB_Core.lua` : `PSB.markGround` règle la pose précédente (`settleGround`) avant de noter la nouvelle heure.
+- `PSB_Core.lua` (`PSB.applyState`) : la valeur « portes » de l'objet est relue avant de croire le travail fait. Le jeu
+  sauvegarde l'état et le modèle, pas les dégâts aux portes et aux arbres, le critique ni les sons ; sur un serveur
+  resté allumé, l'objet revenu est neuf mais garde son numéro.
+- `PSB_Drop.lua` note la pose aussi à la fin de l'action (le serveur n'appelle que `complete`), et le règlement de la
+  minute laisse un sabre qu'on pose depuis moins de 5 s (`PSB.isDropping`, `PSB.forgetDrops`).
+- `PSB_Client.lua` (`keepDropping`) : la pose dure tant que son action attend dans la file du joueur.
+- `PSB_Core.lua` (`outOfHands`, `settleLoose`) : sur le serveur, à chaque main qui change (`OnEquipPrimary`,
+  `OnEquipSecondary`), un sabre hors des mains reprend le modèle de son état ; encore allumé, il est revu au tick suivant.
+  Le jeu envoie les mains vides avant l'état éteint, et ne passe ni par `ISUnequipAction` ni par `ISTransferAction`.
+- `PSB_Client.lua` (`PSB.settleAttached`) : chaque jeu remet la poignée seule à un sabre accroché à un autre joueur. Le serveur
+  envoie parfois l'objet accroché avant d'avoir remis son modèle (vu en jeu avec la Lame du Visiteur, serveur dédié).
+- `PSB_Client.lua` (`PSB.settleFallen`, `OnObjectAdded`) : chaque jeu éteint un sabre qui arrive allumé au sol sans heure de
+  pose. À la mort, le jeu du serveur vide les mains, pose l'objet et l'envoie dans la même image ; le serveur ne l'éteignait
+  qu'à la suivante, et tous voyaient encore sa lame au sol (vu en jeu le 28/12/2026, serveur dédié, puis corrigé).
+- `PSB_Client.lua` (`PSB.changingGrip`, `PSB.installGrip`) : `ISEquipWeaponAction.complete` vide les mains puis les remplit, et
+  `OnEquipPrimary` part entre les deux. Pendant cette action, le passage suivant décide ; un sabre qui tombe s'éteint toujours
+  tout de suite. Essayé avec les vraies classes et la vraie action du jeu 42.23.0, en solo.
+- `PSB_Core.lua` (`doom`) : tous les attaquants d'un même tick sont gardés, plus seulement le premier.
+- `dev/test_sol.lua` : 32 mutations de plus (88) ; `dev/test_saber.lua` : le cas des deux attaquants.
+- `PSB_Core.lua` (`PSB.localPlayer`) : le joueur local visé par une réponse du serveur, d'après `onlineID`.
+- `docs/technique.md` : limite connue ajoutée (sabre allumé glissé des mains dans un coffre : la lame reste allumée,
+  sans rien consommer).
+
+### Tests en jeu
+
+- Hors jeu ✅ : `dev/test_saber.lua`, `dev/test_sol.lua` (88 mutations sur 88 attrapées).
+- ✅ Serveur dédié et partie hébergée (28/12/2026), vu par un autre joueur : sabre posé allumé au changement de minute, six fois
+  sur six ; sabre allumé à la mort, éteint au sol ; glissé à la ceinture, poignée seule. En solo aussi, à la mort.
+- ✅ Serveur dédié et solo : à deux mains, dans l'autre main : il reste allumé, le serveur et les deux joueurs sont d'accord.
+- ⏳ Écran partagé (il faut une manette).
+- ❌ En 0.2.9, serveur dédié : sabre à 100 % et une cellule encore dans le sac.
+- ✅ En 0.2.10, serveur dédié et partie hébergée : sabre à 100 %, plus aucune cellule (joueur et serveur). En solo,
+  la cellule va dans le sac et le sabre reste vide, comme avant.
+- ✅ Dans les trois modes : sabre éteint posé il y a une heure de jeu, charge réglée en deux secondes (75 %, attendu
+  75 %), une seule fois. Aucune erreur Lua du mod.
+- ✅ Dans les trois modes : sabre allumé posé une heure de jeu, repris et relâché aussitôt, 75 % de charge (attendu
+  75 %) et une heure de pose neuve. Aucune erreur Lua du mod.
+
+- ✅ Serveur dédié : bob parti sabre allumé en main puis revenu, portes 15, arbres 10, critique 40 côté serveur. Avec
+  l'ancien code, la même règle de la Lame du Visiteur laissait 1, 0 et 5.
+
 ## 0.2.9 — 2026-12-18
 
 **Trois défauts trouvés pendant la campagne d'essais de la série Knox** (banc de pz-modkit, jeu 42.23.0 : serveur

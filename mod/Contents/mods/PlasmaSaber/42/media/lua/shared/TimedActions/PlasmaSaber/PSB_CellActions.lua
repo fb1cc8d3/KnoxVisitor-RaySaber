@@ -69,11 +69,17 @@ function PSB_InsertCellAction:complete()
     local saber = findItem(self.character, self.saber)
     local cell = findItem(self.character, self.cell)
     if not saber or not cell or PlasmaSaber.hasCell(saber) then return false end
+    -- 0.2.10 : le serveur reçoit les deux objets du jeu d'un joueur : un sabre et une cellule, rien d'autre
+    if not PlasmaSaber.isSaber(saber) or not PlasmaSaber.isCell(cell) then return false end
     PlasmaSaber.settleGround(self.character, saber)   -- efface une heure de pose restée (rien à retirer sans cellule)
     local inv = self.character:getInventory()
     saber:getModData().PSB_cell = { type = cell:getFullType(), charge = PlasmaSaber.cellCharge(cell) }
-    inv:Remove(cell)
-    sendRemoveItemFromContainer(inv, cell)
+    -- 0.2.10 : là où est la cellule. Glissée dans le sac pendant que l'action était choisie, elle y est encore
+    -- (getItemById la trouve aussi dans les sacs) : la retirer de l'inventaire principal la laissait dans le sac,
+    -- et le sabre était chargé (cellule en double, multijoueur).
+    local from = cell:getContainer() or inv
+    from:Remove(cell)
+    sendRemoveItemFromContainer(from, cell)
     PlasmaSaber.sendCharge(self.character, saber)   -- au porteur seulement (0.2.6)
     PlasmaSaber.log("cell in, charge " .. PlasmaSaber.percent(PlasmaSaber.getCharge(saber)) .. "%")
     return true

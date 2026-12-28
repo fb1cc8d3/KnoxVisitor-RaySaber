@@ -102,7 +102,7 @@ Aucun.
 | `make_model.py`, `make_assets.py`, `preview_model.py` | modèles, textures, icônes, affiche, sons ; rendu d'un modèle `.x` (texture lissée) |
 | `texkit.py`, `icone.py`, `rendu3d.py` | constructeur de la 0.2.1 : uv vraiment dépliées et texture peinte texel par texel (matière, usure, crasse par occlusion ambiante, grain) ; icône en pixel art tirée du modèle (même méthode que l'icône de la Lame du Visiteur de Knox Visitor) ; petit moteur de rendu |
 | `pz_style.py` (et son guide `style-pz.md`) | mesure l'esprit graphique du jeu (couleurs sourdes, pas de fluo ni de blanc pur, grain, usure) en comparant une texture, une icône ou un rendu aux fichiers du jeu 42.22.2 ; a servi à la peinture de la 0.2.1 |
-| `dev/test_saber.lua`, `dev/test_sol.lua`, `dev/hum_variants.py` | bancs d'essai hors jeu (le second avec ses 42 mutations), mesures des sons |
+| `dev/test_saber.lua`, `dev/test_sol.lua`, `dev/hum_variants.py` | bancs d'essai hors jeu (le second avec ses mutations), mesures des sons |
 | `pz_where.py` | « Où le trouver » : listes de butin → pièces → villes, rues, coordonnées |
 | `loot_chance.py` | chance exacte par meuble (choix de la liste, catégorie de l'objet, préréglage *Apocalypse*) |
 | `pz_map.py` | cartes de la documentation, dessinées d'après les fichiers de carte du jeu |

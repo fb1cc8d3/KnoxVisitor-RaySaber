@@ -78,14 +78,18 @@ rechargement de la partie (détail au CHANGELOG).
 6. La charge. Chaque joueur calcule ce qui reste sans rien envoyer : la charge de la cellule, moins les minutes
    passées au sol divisées par la durée d'une cellule (`PlasmaSaber.currentCharge`). Le temps de jeu est le même
    pour tous. Le mod ne retire vraiment la charge que là où le jeu décide (solo, serveur) :
-   - à la minute de jeu qui suit le ramassage, pour un sabre dans l'inventaire d'un joueur ;
+   - dans la seconde réelle qui suit le ramassage, pour un sabre éteint dans l'inventaire d'un joueur (0.2.10,
+     `PlasmaSaber.settleStowed`, `OnTick`), et sinon à la minute de jeu suivante. Avant, un sabre ramassé puis rangé
+     dans un meuble avant cette minute (jusqu'à 60 s réelles sur un serveur dont la journée dure 24 h) gardait son
+     heure de pose : le temps passé dans le meuble, lame éteinte, était retiré à la cellule ;
    - plus tôt si on frappe ou si on retire la cellule.
 
    L'heure est alors effacée, et la lame s'éteint si la cellule est vide (`PlasmaSaber.settleGround`) ; sur un
    serveur, la charge réglée part au seul porteur (0.2.6, voir « La cellule »). Un sabre ramassé allumé, rangé
    dans l'inventaire, est éteint par le joueur, comme un sabre rangé.
 7. Un sabre tombé sans *Poser* ni *Placer l'objet* (par exemple à la mort du personnage) n'a pas d'heure de pose :
-   il n'éclaire pas. En solo, le mod l'éteint ; en multijoueur, il garde son modèle à lame jusqu'au ramassage.
+   il n'éclaire pas. Il s'éteint, et prend le modèle sans lame, en solo comme en multijoueur (0.2.10 : sur un serveur,
+   il gardait son modèle à lame jusqu'au ramassage).
 8. Banc d'essai : `dev/test_sol.lua` (voir [essais.md](essais.md)).
 
 ## Modèle 3D, texture et icône (refaits en 0.2.1)
@@ -117,7 +121,10 @@ rechargement de la partie (détail au CHANGELOG).
 Une fois insérée, elle n'existe plus comme objet : sa charge (de 0 à 1) est gardée dans les données du sabre
 (`modData.PSB_cell`), et une cellule identique est recréée quand on la retire. Insérer et retirer sont des actions
 du Build 42 dont la fonction `complete()` fait le travail, en solo comme sur un serveur (modèle suivi :
-`ISConnectCarBatteryToChargerAction`). Vérifié en jeu, v0.1.2.
+`ISConnectCarBatteryToChargerAction`). Vérifié en jeu, v0.1.2. Depuis la 0.2.10, l'insertion retire la cellule du
+conteneur où elle est : sur un serveur, l'action cherche la cellule par son numéro, sacs compris, et une cellule
+glissée dans un sac juste avant y restait alors que le sabre était chargé (cellule en double, vu au banc le
+26/12/2026).
 
 En multijoueur, c'est le serveur qui tient la charge (insertion, retrait, consommation, temps passé au sol) et qui
 l'envoie au seul joueur qui porte le sabre (0.2.6, `PlasmaSaber.sendCharge`) : `sendServerCommand`, commande
@@ -347,6 +354,7 @@ cellule fabriquée, qui sort à 25 % ; environ 4 % par quart d'heure de jeu.
 | L'armoire à fusils du prêteur sur gages | n'existe qu'à un endroit de la carte (Louisville) | à décider |
 | Couleur de la lumière | blanc chaud, fixée par le jeu pour les lumières tenues en main ; la lueur au sol (0.2.1) est un blanc chaud choisi par le mod | — |
 | Sabre posé vidé au sol (0.2.1) | la lueur s'éteint quand la charge estimée arrive à 0, mais le modèle garde sa lame jusqu'à ce qu'on le ramasse (la charge est alors mise à 0 et la lame s'éteint) | éteindre aussi le modèle au sol : demanderait au serveur de surveiller les sabres posés |
+| Sabre allumé glissé des mains dans un meuble ou un coffre | la lame reste allumée dans le meuble (le mod n'éteint que le sabre qu'on ramasse ou qu'on range par l'action du jeu) ; elle ne consomme rien, et s'éteint quand le sabre revient sur un joueur | — |
 | Sabre allumé passé du sol à un meuble sans être pris en main (0.2.1) | le temps passé dans le meuble compte comme du temps au sol jusqu'à ce qu'un joueur le reprenne ; pas de lueur dans le meuble | — |
 | Lueur au sol (0.2.1) | cherchée à 12 cases au plus autour du joueur, au même étage, 6 lumières au plus ; elle peut apparaître jusqu'à une seconde après la pose | — |
 | Triche « Invisible » du mode debug | le bourdonnement s'entend, mais pas les coups dans le vide ni l'allumage (sons du personnage coupés par le jeu) | — |

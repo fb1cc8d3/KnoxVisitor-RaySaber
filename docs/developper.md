@@ -45,7 +45,7 @@ python3 -I -B make_model.py mod/Contents/mods/PlasmaSaber/42          # modèles
 python3 -I -B make_assets.py mod/Contents/mods/PlasmaSaber mod        # cellule, icon.png, affiche, sons
 lua dev/test_saber.lua mod/Contents/mods/PlasmaSaber/42/media         # test hors jeu (doit finir par ALL OK)
 lua dev/test_sol.lua                                                   # sabre posé allumé (doit finir par ALL OK)
-lua dev/test_sol.lua --mutations                                       # 42 versions cassées : toutes attrapées
+lua dev/test_sol.lua --mutations                                       # 85 versions cassées : toutes attrapées
 ```
 
 Options du constructeur `make_model.py` :

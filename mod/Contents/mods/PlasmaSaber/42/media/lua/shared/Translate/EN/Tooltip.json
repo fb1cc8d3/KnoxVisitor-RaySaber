@@ -1,5 +1,5 @@
 {
-    "Tooltip_PSB_PlasmaSaber": "Built after the ray sabers on 1950s pulp covers. Once lit, it takes dead flesh apart: one hit kills a zombie (sandbox option). Off, it is just a metal tube.<br>Runs on a saber cell: right-click to insert or remove it.<br>To ignite it: right-click while holding it, or press the key set in Options > Mods.",
-    "Tooltip_PSB_SaberCell": "Powers the ray saber.<br>Recharge it on the car battery charger, with a generator or grid power: 6 in-game hours for a full charge.",
+    "Tooltip_PSB_PlasmaSaber": "Built after the ray sabers on 1950s pulp covers. Once lit, it takes dead flesh apart:<br>one hit kills a zombie (sandbox option). Off, it is just a metal tube.<br>Runs on a saber cell: right-click to insert or remove it.<br>To ignite it: right-click while holding it, or press the key set in Options > Mods.",
+    "Tooltip_PSB_SaberCell": "Powers the ray saber.<br>Recharge it on the car battery charger,<br>with a generator or grid power: 6 in-game hours for a full charge.",
     "Tooltip_PSB_NeedCell": "You need a ray saber cell in your inventory."
 }

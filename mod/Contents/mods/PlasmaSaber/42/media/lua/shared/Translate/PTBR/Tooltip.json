@@ -1,5 +1,5 @@
 {
-    "Tooltip_PSB_PlasmaSaber": "Montado a partir dos sabres de raios das capas de revistas pulp dos anos 50. Aceso, a carne morta se desfaz sob ele: um golpe mata um zumbi (opção do sandbox). Apagado, é só um tubo de metal.<br>Funciona com uma célula de sabre: clique com o botão direito para inseri-la ou removê-la.<br>Para acendê-lo: clique com o botão direito enquanto o empunha, ou aperte a tecla definida em Opções > Mods.",
-    "Tooltip_PSB_SaberCell": "Alimenta o sabre de raios.<br>Recarregue no Carregador de Bateria Automotiva, com um gerador ou a rede elétrica: 6 horas de jogo para uma carga completa.",
+    "Tooltip_PSB_PlasmaSaber": "Montado a partir dos sabres de raios das capas de revistas pulp dos anos 50.<br>Aceso, a carne morta se desfaz sob ele: um golpe mata<br>um zumbi (opção do sandbox). Apagado, é só um tubo de metal.<br>Funciona com uma célula de sabre: clique com o botão direito para inseri-la ou removê-la.<br>Para acendê-lo: clique com o botão direito enquanto o empunha,<br>ou aperte a tecla definida em Opções > Mods.",
+    "Tooltip_PSB_SaberCell": "Alimenta o sabre de raios.<br>Recarregue no Carregador de Bateria Automotiva,<br>com um gerador ou a rede elétrica: 6 horas de jogo para uma carga completa.",
     "Tooltip_PSB_NeedCell": "Você precisa de uma célula de sabre de raios no inventário."
 }

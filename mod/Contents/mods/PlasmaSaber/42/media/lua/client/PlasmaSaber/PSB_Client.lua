@@ -155,7 +155,6 @@ local humVol = {}               -- par joueur : volume (0 à 3) appliqué à ce 
 local ghost = {}                -- par joueur invisible : { e = émetteur libre du monde, id = son, vol = volume }
 local INVENTORY_EVERY = 6       -- passages (~1 fois par seconde) : sabres allumés rangés dans l'inventaire
 local invPass = {}
-local DROP_GRACE_MS = 5000      -- un sabre qu'on est en train de lâcher ou de poser n'est pas éteint en chemin
 
 -- Un sabre allumé qui n'est plus en main : faut-il l'éteindre ?
 --   - au sol : non, il reste allumé (lâché ou posé, 0.2.1) ; en solo, sauf s'il est tombé sans passer par
@@ -167,17 +166,12 @@ local function putOut(player, saber)
         return not isClient() and PSB.groundSince(saber) == nil
     end
     if not saber:isInPlayerInventory() then return false end
-    local t = PSB.dropping[saber:getID()]
-    return not (t and getTimestampMs() - t < DROP_GRACE_MS)
+    return not PSB.isDropping(saber)
 end
 
 -- Une fois par seconde : un sabre allumé rangé dans l'inventaire (ramassé allumé, lâcher annulé) s'éteint.
 local function checkInventory(player)
-    local t, old = getTimestampMs(), {}
-    for id, at in pairs(PSB.dropping) do                 -- oublie les poses finies (Kahlua n'a pas next())
-        if t - at >= DROP_GRACE_MS then table.insert(old, id) end
-    end
-    for _, id in ipairs(old) do PSB.dropping[id] = nil end
+    PSB.forgetDrops()
     local list = player:getInventory():getAllTypeRecurse(PSB.SABER)
     for i = 0, list:size() - 1 do
         local saber = list:get(i)
@@ -241,7 +235,19 @@ local function watchCharge(player, saber)
     end
 end
 
+-- 0.2.10 : tant que l'action de lâcher ou de poser attend dans la file du joueur, la pose n'est pas finie. Le serveur
+-- figé plus de 5 s (PSB.DROP_GRACE_MS), le joueur croyait le sabre rangé et l'éteignait : au sol, une lame sans lueur.
+local function keepDropping(player)
+    local q = ISTimedActionQueue.queues[player]
+    for _, action in ipairs(q and q.queue or {}) do
+        if PSB.isSaber(action.item) and PSB.dropping[action.item:getID()] then
+            PSB.dropping[action.item:getID()] = getTimestampMs()
+        end
+    end
+end
+
 local function checkPlayer(player)
+    keepDropping(player)
     local num = player:getPlayerNum()
     local inHands = PSB.handSabers(player)
     local litNow = {}
@@ -336,8 +342,35 @@ local function onPlayerUpdate(player)
     checkPlayer(player)
 end
 
+-- 0.2.10 : changer de prise (à deux mains, dans l'autre main) n'éteint pas le sabre. L'action du jeu vide les mains, puis
+-- y remet l'arme (ISEquipWeaponAction.complete), et OnEquipPrimary part entre les deux : le sabre semblait rangé. Pendant
+-- cette action, le passage suivant décide (OnPlayerUpdate). Un sabre qui tombe, lui, est vu tout de suite. Même méthode
+-- que la Lame du Visiteur de Knox Visitor (KV_BladeClient.lua, BC.changingGrip).
+local gripped                   -- dernier sabre équipé par ce jeu : { id, ms }
+function PSB.changingGrip(player, saber)
+    local id, q = saber:getID(), ISTimedActionQueue.queues[player]
+    local action = q and q.queue and q.queue[1]
+    if action and action.Type == "ISEquipWeaponAction" and action.item and action.item:getID() == id then return true end
+    return gripped ~= nil and gripped.id == id and getTimestampMs() - gripped.ms < 1000
+end
+
+-- L'action sort de la file à la fin de perform ; selon la partie, les mains changent juste avant ou juste après.
+function PSB.installGrip()
+    if ISEquipWeaponAction == nil or ISEquipWeaponAction.PSB_grip then return end
+    ISEquipWeaponAction.PSB_grip = true
+    local perform = ISEquipWeaponAction.perform
+    function ISEquipWeaponAction:perform(...)
+        if PSB.isSaber(self.item) then gripped = { id = self.item:getID(), ms = getTimestampMs() } end
+        return perform(self, ...)
+    end
+end
+PSB.installGrip()
+
 local function onEquip(character, item)
     if instanceof(character, "IsoPlayer") and character:isLocalPlayer() then
+        for _, saber in ipairs(lastLit[character:getPlayerNum()] or {}) do
+            if not character:isHandItem(saber) and PSB.changingGrip(character, saber) then return end
+        end
         checkPlayer(character)
     end
 end
@@ -351,6 +384,32 @@ end
 -- donc à chaque sabre tenu par un autre joueur le modèle de son état ; PSB.applyState ne refait rien tant que l'état
 -- ne change pas. Même méthode que la Lame du Visiteur de Knox Visitor (KV_BladeClient.lua, BC.watchRemote).
 -- getOnlinePlayers() chez un joueur = GameClient.instance.getPlayers() (LuaManager.GlobalObject) ; en solo, rien.
+-- 0.2.10 : son sabre accroché (ceinture, dos) aussi, toujours éteint. Le serveur envoie l'objet accroché avec le modèle de sa
+-- copie ; glissé allumé à la ceinture, il partait parfois avant que le serveur ait remis la poignée seule : les autres
+-- voyaient sa lame à sa jambe jusqu'à la prochaine prise en main (vu avec la Lame du Visiteur, serveur dédié, 2026-12-27).
+function PSB.settleAttached(p)
+    local attached = p:getAttachedItems()
+    if not attached then return end
+    for i = 0, attached:size() - 1 do
+        local saber = attached:getItemByIndex(i)
+        if PSB.isSaber(saber) and not p:isHandItem(saber) then
+            if saber:isActivated() then saber:setActivated(false) end
+            PSB.applyState(saber, p)
+        end
+    end
+end
+
+-- 0.2.10 : tombé des mains allumé (mort, chute par-dessus une clôture), le jeu du serveur le pose au sol et l'envoie dans la même
+-- image que les mains vidées ; éteint à l'image suivante sur le serveur, il gardait sa lame aux yeux de tous (essai du
+-- 2026-12-28, serveur dédié). Chaque jeu l'éteint en le recevant ; lâché ou posé allumé, il porte son heure de pose et reste.
+function PSB.settleFallen(object)
+    if not instanceof(object, "IsoWorldInventoryObject") then return end
+    local saber = object:getItem()
+    if not PSB.isSaber(saber) or not saber:isActivated() or PSB.groundSince(saber) then return end
+    saber:setActivated(false)
+    PSB.applyState(saber, nil)
+end
+
 PSB.REMOTE_EVERY = 30           -- images
 local remoteTick = 0
 
@@ -365,6 +424,7 @@ function PSB.watchRemote()
         local p = list:get(i)
         if p and not p:isLocalPlayer() then
             for _, saber in ipairs(PSB.handSabers(p)) do PSB.applyState(saber, p) end
+            PSB.settleAttached(p)
         end
     end
 end
@@ -375,16 +435,17 @@ Events.OnPlayerUpdate.Add(onPlayerUpdate)
 Events.OnEquipPrimary.Add(onEquip)
 Events.OnEquipSecondary.Add(onEquip)
 Events.OnTick.Add(PSB.watchRemote)
+Events.OnObjectAdded.Add(PSB.settleFallen)
 
 -- Multijoueur (0.2.6) : la charge de son sabre, envoyée par le serveur à lui seul (PSB.sendCharge).
 local function onServerCommand(module, command, args)
     if module ~= "PlasmaSaber" or type(args) ~= "table" then return end
     if command == PSB.CMD_KILLS then
-        PSB.receiveKills(getSpecificPlayer(0), args)   -- 0.2.8 : zombies tués au sabre (PSB.sendKills)
+        PSB.receiveKills(PSB.localPlayer(args.onlineID), args)   -- 0.2.8 : zombies tués au sabre (PSB.sendKills)
         return
     end
     if command ~= PSB.CMD_CHARGE then return end
-    if not PSB.receiveCharge(getSpecificPlayer(0), args) then
+    if not PSB.receiveCharge(PSB.localPlayer(args.onlineID), args) then
         PSB.log("charge for saber " .. tostring(args.id) .. ": not in this inventory")
     end
 end

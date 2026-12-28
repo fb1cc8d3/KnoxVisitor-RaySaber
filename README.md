@@ -11,7 +11,7 @@ This mod adds the **Ray Saber**, a two-handed weapon you find or build. Lit, one
 lights up your surroundings; unlit, it is just a metal hilt. It runs on a **Ray Saber Cell** that you recharge on
 the game's *Car Battery Charger*.
 
-Version **0.2.9** · Build 42.22+ · single player · multiplayer in testing · 6 languages · Mod ID `PlasmaSaber` · Workshop: [3851404615](https://steamcommunity.com/sharedfiles/filedetails/?id=3851404615)
+Version **0.2.10** · Build 42.22+ · single player · multiplayer in testing · 6 languages · Mod ID `PlasmaSaber` · Workshop: [3851404615](https://steamcommunity.com/sharedfiles/filedetails/?id=3851404615)
 
 <!-- in-game animation: coming -->
 
@@ -208,11 +208,10 @@ Two-handed weapon (*Long Blade*), weight 1.2; it attaches like a knife.
   Sandbox options in `<server>_SandboxVars.lua`, table `PlasmaSaber`. Anti-cheat: nothing to set. For admin
   commands: `PlasmaSaber.PlasmaSaber` and `PlasmaSaber.SaberCell`.
 - **Status**: written for dedicated servers and hosted games, checked off-game with a test bench that separates the
-  server from the players. A real local multiplayer test on 5 December 2026 (a dedicated server and two games on one
-  computer) showed that the cell charge went to every nearby player: since 0.2.6, it goes only to the player holding
-  the saber (tested the same day: the charge reaches the holder, no more errors). On 18 December 2026 (game
-  42.23.0, dedicated, hosted and single player on one computer): queued cell actions, drain on a fast server and
-  repair fixed in 0.2.9; recipes and a cell drained to the end checked. Not yet played by two people.
+  server from the players, then in game on one computer (dedicated, hosted and single player): the cell charge now goes
+  only to the player holding the saber (0.2.6); queued cell actions, drain and repair fixed in 0.2.9; a cell duplicated
+  from a bag, or drained inside a stored saber, or still shown lit to the others after a death, fixed in 0.2.10. Not yet played by two people. Dates and details (in
+  French): [docs/essais.md](docs/essais.md).
 
 Who runs what, known risks, how to test with several players (in French): [docs/multijoueur.md](docs/multijoueur.md).
 

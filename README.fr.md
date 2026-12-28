@@ -11,7 +11,7 @@ Ce mod ajoute le **Sabre à rayons**, une arme à deux mains à trouver ou à fa
 zombie et la lame éclaire autour de vous ; éteint, ce n'est qu'une poignée en métal. Il marche avec une **Cellule de
 sabre à rayons**, que vous rechargez sur le *Chargeur de batterie* du jeu.
 
-Version **0.2.9** · Build 42.22+ · solo · multijoueur en test · 6 langues · Mod ID `PlasmaSaber` · Workshop : [3851404615](https://steamcommunity.com/sharedfiles/filedetails/?id=3851404615)
+Version **0.2.10** · Build 42.22+ · solo · multijoueur en test · 6 langues · Mod ID `PlasmaSaber` · Workshop : [3851404615](https://steamcommunity.com/sharedfiles/filedetails/?id=3851404615)
 
 <!-- in-game animation: coming -->
 
@@ -213,12 +213,11 @@ Arme à deux mains (*Armes tranchantes longues*), poids 1,2 ; elle s'accroche co
   Options de partie dans `<serveur>_SandboxVars.lua`, table `PlasmaSaber`. Anti-triche : rien à régler. Pour les
   commandes d'administrateur : `PlasmaSaber.PlasmaSaber` et `PlasmaSaber.SaberCell`.
 - **État** : écrit pour les serveurs dédiés et les parties hébergées, vérifié hors jeu par un banc qui sépare
-  serveur et joueurs. Un essai multijoueur local réel, le 05/12/2026 (un serveur dédié et deux jeux sur un même
-  ordinateur), a montré que la charge de la cellule partait à tous les joueurs proches : depuis la 0.2.6, elle ne part
-  qu'au joueur qui tient le sabre (essayé le même jour : la charge arrive chez lui, plus d'erreur). Le 18/12/2026
-  (jeu 42.23.0, dédié, hébergé et solo sur un même ordinateur) : actions de cellule en file, décharge sur un serveur
-  rapide et réparation corrigées en 0.2.9 ; recettes et cellule vidée jusqu'au bout vérifiées. Pas encore essayé à
-  deux.
+  serveur et joueurs, puis en jeu sur un seul ordinateur (dédié, hébergé et solo) : la charge de la cellule n'arrive
+  plus qu'au joueur qui tient le sabre (0.2.6) ; actions de cellule en file, décharge et réparation corrigées en 0.2.9 ;
+  cellule dédoublée depuis un sac ou vidée dans un sabre rangé, sabre encore montré allumé aux autres après une mort,
+  corrigés en 0.2.10. Pas encore essayé par deux
+  personnes. Dates et détail : [docs/essais.md](docs/essais.md).
 
 Qui exécute quoi, risques connus, comment tester à plusieurs : [docs/multijoueur.md](docs/multijoueur.md).
 
@@ -265,8 +264,8 @@ Le détail, avec le code du jeu vérifié pour chaque point : [docs/technique.md
 | Sabre allumé passé du sol à un meuble | le temps dans le meuble compte comme du temps au sol, sans lueur |
 
 Pas encore vus en jeu : le multijoueur à deux, les quatre nouvelles langues, le butin, le curseur de volume, une
-heure entière sur le chargeur et les heures passées loin, et les cellules de la caisse K-7. Toutes les limites : [docs/technique.md](docs/technique.md#limites-connues) ; les
-essais : [docs/essais.md](docs/essais.md).
+heure entière sur le chargeur et les heures passées loin, et les cellules de la caisse K-7. Toutes les limites :
+[docs/technique.md](docs/technique.md#limites-connues) ; les essais : [docs/essais.md](docs/essais.md).
 
 ## Langues
 

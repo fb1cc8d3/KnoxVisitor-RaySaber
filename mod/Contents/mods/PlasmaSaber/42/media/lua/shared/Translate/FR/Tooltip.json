@@ -1,5 +1,5 @@
 {
-    "Tooltip_PSB_PlasmaSaber": "Monté d'après les sabres à rayons des couvertures de revues des années 50. Une fois allumé, il défait la chair morte qu'il touche : un coup tue un zombie (option de partie). Éteint, ce n'est qu'un tube de métal.<br>Fonctionne avec une cellule de sabre : clic droit pour l'insérer ou la retirer.<br>Pour l'allumer : clic droit quand il est en main, ou la touche choisie dans Options > Mods.",
-    "Tooltip_PSB_SaberCell": "Alimente le sabre à rayons.<br>Se recharge sur le chargeur de batterie, branché à un générateur ou au secteur : 6 heures de jeu pour une charge complète.",
+    "Tooltip_PSB_PlasmaSaber": "Monté d'après les sabres à rayons des couvertures de revues des années 50.<br>Une fois allumé, il défait la chair morte qu'il touche : un coup tue<br>un zombie (option de partie). Éteint, ce n'est qu'un tube de métal.<br>Fonctionne avec une cellule de sabre : clic droit pour l'insérer ou la retirer.<br>Pour l'allumer : clic droit quand il est en main, ou la touche choisie dans Options > Mods.",
+    "Tooltip_PSB_SaberCell": "Alimente le sabre à rayons.<br>Se recharge sur le chargeur de batterie, branché à un générateur<br>ou au secteur : 6 heures de jeu pour une charge complète.",
     "Tooltip_PSB_NeedCell": "Il vous faut une cellule de sabre à rayons dans votre inventaire."
 }

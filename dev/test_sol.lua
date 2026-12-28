@@ -37,6 +37,10 @@ local MUTATIONS = {
   { CORE, "    if after <= 0 and saber:isActivated() then\n        saber:setActivated(false)", "    if false then\n        saber:setActivated(false)", "la lame reste allumée quand la cellule est vidée au sol" },
   { CORE, "    if not saber:isActivated() or PSB.getCharge(saber) <= 0 then return false end\n", "", "heure notée pour un sabre éteint ou vide" },
   { CORE, "    PSB.sendCharge(character, saber)\n    return true", "    return true", "serveur : le joueur ne reçoit pas la charge réglée" },
+  -- 0.2.10 : écran partagé
+  { CORE, "        onlineID = character:getOnlineID(),\n    })", "    })", "écran partagé : la charge ne dit pas à qui elle va" },
+  { CORE, "p:getOnlineID() == onlineID then return p end", "p:getOnlineID() == onlineID then return getSpecificPlayer(0) end", "écran partagé : toujours le premier joueur" },
+  { CLIENT, "PSB.receiveKills(PSB.localPlayer(args.onlineID), args)", "PSB.receiveKills(getSpecificPlayer(0), args)", "écran partagé : les zombies tués comptés au premier" },
   -- 0.2.6 : la charge au seul porteur (essai local du 05/12/2026)
   { CORE, "    sendServerCommand(character, \"PlasmaSaber\", PSB.CMD_CHARGE, {", "    syncItemModData(character, saber)\n    sendServerCommand(character, \"PlasmaSaber\", PSB.CMD_CHARGE, {", "la charge part encore à tous les joueurs proches" },
   { CORE, "    if not isServer() or not character or not saber then return end\n", "    if not character or not saber then return end\n", "charge envoyée aussi en solo ou par un joueur" },
@@ -45,7 +49,7 @@ local MUTATIONS = {
   { CORE, "charge = cell and tonumber(cell.charge) or nil,", "charge = 1,", "charge fausse envoyée au porteur" },
   { DROP, '(action.reason == "drop" or action.reason == "place")', 'true', "ranger le sabre le laisse allumé" },
   { DROP, "    saber:setActivated(true)\n", "", "le jeu éteint la lame posée (complete)" },
-  { DROP, "    PSB.markGround(saber)\n    return result", "    return result", "pas d'heure de pose : la lueur ne s'allume pas" },
+  { DROP, "    PSB.markGround(saber)\n", "", "pas d'heure de pose : la lueur ne s'allume pas" },
   { DROP, "    PSB.applyState(saber, nil)", "", "serveur : sabre posé avec le modèle sans lame" },
   { DROP, "PSB.dropping[self.item:getID()] = getTimestampMs()", "", "le joueur éteint le sabre pendant qu'il le lâche" },
   { DROP, "    if not keepsLit(self) then return vanillaStart(self) end\n", "", "start du jeu jamais appelé (ranger ne marche plus)" },
@@ -69,7 +73,7 @@ local MUTATIONS = {
   { CELLS, "    if isClient() and self.begun then return true end\n    return PlasmaSaber.hasCell(saber)", "    if self.begun then return true end\n    return PlasmaSaber.hasCell(saber)", "solo : plus rien n'est revérifié une fois commencé" },
   { CLIENT, "return not isClient() and PSB.groundSince(saber) == nil", "return true", "le joueur éteint le sabre posé au sol" },
   { CLIENT, "    if not saber:isInPlayerInventory() then return false end\n", "", "multijoueur : le joueur éteint un objet qui n'est plus chez lui" },
-  { CLIENT, "return not (t and getTimestampMs() - t < DROP_GRACE_MS)", "return false", "un sabre ramassé allumé reste allumé dans le sac" },
+  { CLIENT, "return not PSB.isDropping(saber)", "return false", "un sabre ramassé allumé reste allumé dans le sac" },
   { CLIENT, "        checkInventory(player)\n", "", "un sabre rangé allumé n'est jamais éteint" },
   { CLIENT, "    local charge = PSB.currentCharge(saber)\n    if charge <= 0 then", "    local charge = PSB.getCharge(saber)\n    if charge <= 0 then", "on rallume un sabre vidé au sol avant le règlement" },
   { GLOW, " and PSB.currentCharge(item, now) > 0", "", "lueur d'un sabre vidé au sol" },
@@ -80,16 +84,46 @@ local MUTATIONS = {
   { GLOW, "    if t < nextScan then return end\n", "", "recherche à chaque image" },
   { GLOW, "radius = 2,", "radius = 6,", "lueur trop grande (rayon 2 demandé)" },
   -- 0.2.5 : multijoueur (audit du 04/12/2026)
+  { CLIENT, "            PSB.settleAttached(p)\n", "", "0.2.10 : sabre glissé allumé à la ceinture, lame encore vue par les autres" },
+  { CLIENT, "Events.OnObjectAdded.Add(PSB.settleFallen)", "", "0.2.10 : tombé des mains à la mort, lame encore vue au sol" },
+  { CLIENT, " or PSB.groundSince(saber) then return end\n    saber:setActivated(false)", " then return end\n    saber:setActivated(false)", "0.2.10 : sabre lâché allumé éteint à son arrivée au sol" },
   { CLIENT, "Events.OnTick.Add(PSB.watchRemote)", "", "multijoueur : le sabre allumé d'un autre joueur reste sans lame (I-1)" },
   { CLIENT, "if p and not p:isLocalPlayer() then", "if p and p:isLocalPlayer() then", "multijoueur : la surveillance regarde le joueur local au lieu des autres" },
   { CLIENT, "    if not isClient() then return end\n    remoteTick = remoteTick + 1", "    remoteTick = remoteTick + 1", "solo : surveillance des autres joueurs inutile" },
-  { CORE, "    if applied[id] == key and saber:getWeaponSprite() == sprite then return false end", "    if applied[id] == key then return false end", "joueur revenu à portée : le nouvel objet garde le modèle en retard du serveur" },
+  { CORE, " and saber:getDoorDamage() == s.door then return false end", " then return false end", "revenu lame allumée : le serveur garde les valeurs du sabre éteint (0.2.10)" },
+  { CORE, "    if applied[id] == key and saber:getWeaponSprite() == sprite and saber:getDoorDamage() == s.door then return false end", "    if applied[id] == key then return false end", "joueur revenu à portée : le nouvel objet garde le modèle en retard du serveur" },
   { CORE, "    if PSB.currentCharge(weapon) <= 0 then return end\n", "", "serveur : un sabre « allumé » vide ou sans cellule tue d'un coup (M-2)" },
   { CORE, "if PSB.currentCharge(weapon) <= 0 then return end", "if PSB.getCharge(weapon) <= 0 then return end", "serveur : le temps passé allumé au sol n'est pas compté avant le coup" },
   { CORE, "if saber:isActivated() and not PSB.hasCell(saber) then", "if false then", "serveur : un sabre allumé sans cellule reste allumé (M-2)" },
   { CORE, "                    if isServer() then syncItemActivated(player, saber) end\n", "", "serveur : le joueur n'est pas prévenu que la lame sans cellule est éteinte" },
-  { CORE, "        PSB.settleGround(player, saber)\n        if isServer() then PSB.applyState(saber, player) end\n", "        PSB.settleGround(player, saber)\n", "serveur : sabre éteint dans le sac, posé plus tard avec sa lame" },
+  { CORE, "then PSB.settleGround(player, saber) end\n        if isServer() then PSB.applyState(saber, player) end\n", "then PSB.settleGround(player, saber) end\n", "serveur : sabre éteint dans le sac, posé plus tard avec sa lame" },
+  -- 0.2.10 : relecture du 26/12/2026 par situations de jeu
+  { CORE, "        if not PSB.isDropping(saber) then PSB.settleGround(player, saber) end\n", "        PSB.settleGround(player, saber)\n", "posé allumé pendant que la minute passe : plus d'heure de pose, lame sans fin au sol" },
+  { DROP, "    PSB.dropping[saber:getID()] = getTimestampMs()", "", "serveur : la pose n'est pas notée, la minute efface son heure" },
+  { CLIENT, "    keepDropping(player)\n", "", "serveur figé plus de 5 s : le joueur éteint le sabre qu'il lâche" },
+  { CORE, "    PSB.forgetDrops()\n", "", "serveur : les poses finies jamais oubliées" },
+  { CORE, "    PSB.settleGround(nil, saber, now)\n", "", "ramassé puis relâché dans la minute : le premier temps au sol oublié" },
+  { CELLS, "    local from = cell:getContainer() or inv\n", "    local from = inv\n", "cellule glissée dans le sac : en double" },
+  { CELLS, "    if not PlasmaSaber.isSaber(saber) or not PlasmaSaber.isCell(cell) then return false end\n", "    if not PlasmaSaber.isSaber(saber) then return false end\n", "serveur : n'importe quel objet pris pour une cellule" },
+  { CELLS, "    if not PlasmaSaber.isSaber(saber) or not PlasmaSaber.isCell(cell) then return false end\n", "    if not PlasmaSaber.isCell(cell) then return false end\n", "serveur : n'importe quel objet pris pour un sabre" },
+  { CORE, "Events.OnTick.Add(PSB.settleStowed)\n", "", "ramassé puis rangé : le temps rangé retiré à la cellule" },
+  { CORE, "            if not saber:isActivated() and PSB.groundSince(saber) then", "            if PSB.groundSince(saber) then", "l'heure de pose effacée pendant qu'on pose le sabre" },
+  { CORE, "function PSB.settleStowed()\n    if isClient() then return end\n", "function PSB.settleStowed()\n", "réglé aussi dans le jeu d'un joueur" },
+  { CORE, "                PSB.applyState(saber, nil)\n            end\n", "            end\n", "serveur : tombé des mains éteint, dessiné allumé" },
+  { CORE, "Events.OnTick.Add(settleLoose)", "", "serveur : tombé des mains avant le message, dessiné allumé" },
+  { CORE, "Events.OnEquipSecondary.Add(outOfHands)\n", "", "serveur : seconde main pas surveillée" },
+  { CORE, "        if not l.player:isHandItem(l.saber) and", "        if", "serveur : éteint en passant d'une main à deux" },
+  { CORE, " and PSB.dropping[l.saber:getID()] == nil then", " then", "serveur : lâché allumé, éteint au sol" },
+  { CORE, " and PSB.dropping[l.saber:getID()] == nil then", " and not PSB.isDropping(l.saber) then", "serveur figé 12 s : lâché allumé, éteint au sol" },
+  { CORE, 'if not isServer() or not instanceof(player, "IsoPlayer") then return end', 'if not isServer() then return end', "serveur : mains d'un zombie fouillées" },
+  { CORE, 'if not isServer() or not instanceof(player, "IsoPlayer") then return end', 'if not instanceof(player, "IsoPlayer") then return end', "surveillance des mains aussi chez un joueur" },
   { DROP, "        if PSB.isSaber(self.item) then PSB.applyState(self.item, nil) end\n", "", "serveur : sabre éteint puis lâché dans la même minute, posé avec sa lame" },
+  { CLIENT, "if not character:isHandItem(saber) and PSB.changingGrip(character, saber) then return end", "", "changer de prise éteint le sabre" },
+  { CLIENT, "        if PSB.isSaber(self.item) then gripped = { id = self.item:getID(), ms = getTimestampMs() } end\n", "", "changer de prise, action déjà finie : éteint" },
+  { CLIENT, 'if action and action.Type == "ISEquipWeaponAction" and action.item and action.item:getID() == id then return true end', "", "changer de prise, action en cours : éteint" },
+  { CLIENT, " and action.item:getID() == id then return true end", " then return true end", "remplacé par une autre arme : éteint trop tard" },
+  { CLIENT, " and getTimestampMs() - gripped.ms < 1000", "", "changement de prise jamais fini" },
+  { CLIENT, "        return perform(self, ...)\n", "", "action du jeu oubliée en équipant" },
 }
 
 if RUNALL then
@@ -140,7 +174,8 @@ function sendServerCommand(target, module, command, args)
 end
 function syncItemFields() end
 function sendAddItemToContainer() end
-function sendRemoveItemFromContainer() end
+local removedFrom = nil
+function sendRemoveItemFromContainer(cont, it) removedFrom = cont; assert(it.container == nil, "annoncé avant d'être retiré") end
 function sendEquip() end
 Keyboard = { KEY_APOSTROPHE = 40 }
 HaloTextHelper = { addGoodText = function(_, t) say("  HALO+ " .. t) end, addBadText = function(_, t) say("  HALO- " .. t) end }
@@ -172,6 +207,7 @@ local function newItem(ft)
   function it:playDeactivateSound() self.sounds = (self.sounds or 0) + 1 end
   function it:getWeaponSprite() return self.sprite end
   function it:setWeaponSprite(s) self.sprite = s end
+  function it:getDoorDamage() return self._setDoorDamage or 1 end   -- 1 : le script de l'objet
   for _, m in ipairs({"setMinDamage", "setMaxDamage", "setCriticalChance", "setDoorDamage", "setTreeDamage", "setSwingSound",
                       "setZombieHitSound", "setImpactSound", "setDoorHitSound", "setHitFloorSound", "setJobType", "setJobDelta"}) do
     it[m] = function(self, v) self["_" .. m] = v end
@@ -181,6 +217,7 @@ local function newItem(ft)
   function it:getCurrentUsesFloat() return self.uses end
   function it:setCurrentUsesFloat(v) self.uses = v end
   function it:getWorldItem() return self.world end
+  function it:getContainer() return self.container end
   function it:isInPlayerInventory() return self.container == inv end
   return it
 end
@@ -189,6 +226,7 @@ function instanceof(o, cls)
   if cls == "HandWeapon" then return o.weapon == true end
   if cls == "IsoPlayer" then return o.isPlayer == true end
   if cls == "IsoZombie" then return o.isZombie == true end
+  if cls == "IsoWorldInventoryObject" then return o.item ~= nil and o.getItem ~= nil end
   return false
 end
 function instanceItem(ft) return newItem(ft) end
@@ -196,7 +234,11 @@ function instanceItem(ft) return newItem(ft) end
 function inv:AddItem(it) table.insert(self.items, it); it.container = self; return it end
 function inv:Remove(it) for i, x in ipairs(self.items) do if x == it then table.remove(self.items, i); it.container = nil; return end end end
 function inv:contains(it) return it.container == self end
-function inv:getItemById(id) for _, x in ipairs(self.items) do if x.id == id then return x end end end
+-- comme le jeu : getItemById descend dans les sacs, Remove n'agit que sur son propre conteneur
+local bag = { items = {}, AddItem = inv.AddItem, Remove = inv.Remove, contains = inv.contains }
+function inv:getItemById(id)
+  for _, l in ipairs({ self.items, bag.items }) do for _, x in ipairs(l) do if x.id == id then return x end end end
+end
 function inv:getAllTypeRecurse(ft) local r = {}; for _, x in ipairs(self.items) do if x.ft == ft then table.insert(r, x) end end; return newList(r) end
 
 local emitter = { playing = {} }
@@ -219,6 +261,7 @@ function player:isAsleep() return false end
 function player:isInvisible() return false end
 function player:isLocalPlayer() return true end
 function player:getPlayerNum() return 0 end
+function player:getOnlineID() return 20 end
 function player:getEmitter() return emitter end
 function player:playSound() end
 function player:resetEquippedHandsModels() end
@@ -268,6 +311,7 @@ function ISBaseTimedAction:perform() end
 function ISBaseTimedAction:stop() end
 function ISBaseTimedAction:setActionAnim() end
 function ISBaseTimedAction:getJobDelta() return 0.5 end
+ISEquipWeaponAction = { Type = "ISEquipWeaponAction", perform = function() return "faite" end }
 ISUnequipAction = ISBaseTimedAction:derive("ISUnequipAction")
 function ISUnequipAction:new(character, item, maxTime, reason) local o = ISBaseTimedAction.new(self, character); o.item = item; o.reason = reason; return o end
 function ISUnequipAction:start()
@@ -296,7 +340,7 @@ ISFixAction = { complete = function(self)
 ISInventoryPaneContextMenu = { onActivateItem = function() end, transferIfNeeded = function() end, addToolTip = function() return {} end }
 ISContextMenu = { getNew = function() return {} end }
 local queue = {}
-ISTimedActionQueue = { add = function(a) table.insert(queue, a) end }
+ISTimedActionQueue = { queues = {}, add = function(a) table.insert(queue, a) end }
 PZAPI = { ModOptions = { create = function() return {
   addKeyBind = function(_, _, _, key) return { getValue = function() return key end } end,
   addSlider = function() return { getValue = function() return 100 end } end } end } }
@@ -319,6 +363,9 @@ for _, n in ipairs({ "TimedActions/ISUnequipAction", "TimedActions/ISBaseTimedAc
   package.preload[n] = function() end
 end
 require "PlasmaSaber/PSB_Core"
+local coreCount = {}                    -- fonctions posées par shared/ : les seules d'un serveur (client/ n'y existe pas)
+for _, n in ipairs({ "OnEquipPrimary", "OnEquipSecondary", "OnTick" }) do coreCount[n] = #(handlers[n] or {}) end
+local function fireCore(name, ...) for i = 1, coreCount[name] do handlers[name][i](...) end end
 require "TimedActions/PlasmaSaber/PSB_CellActions"
 modFile(DROP)
 modFile(CLIENT)
@@ -441,6 +488,20 @@ assert(not PSB.markGround(s8) and PSB.groundSince(s8) == nil, "vide : pas d'heur
 inv:Remove(s8)
 ok("heure notée seulement pour un sabre allumé avec de la charge")
 
+say("== ramassé allumé puis relâché dans la même minute : le premier temps au sol est compté")
+local s9 = newSaber(0.5)
+s9:setActivated(true); NOW = 65.0
+assert(PSB.markGround(s9), "posé allumé")
+NOW = 65.5
+assert(PSB.markGround(s9), "ramassé et relâché une demi-heure plus tard")
+near(PSB.getCharge(s9), 0.5 - 30 / 240, "les 30 premières minutes retirées de la cellule")
+near(PSB.groundSince(s9), 65.5, "l'heure repart de la nouvelle pose")
+NOW = 65.75; near(PSB.currentCharge(s9), 0.5 - 45 / 240, "45 minutes en tout")
+s9:getModData().PSB_cell.charge = 1 / 240
+assert(not PSB.markGround(s9) and PSB.groundSince(s9) == nil and not s9:isActivated(), "cellule vidée au sol : éteint, pas d'heure")
+inv:Remove(s9)
+ok("reposé : aucun temps au sol oublié")
+
 say("== dix sabres allumés au sol : six lumières au plus, les plus proches ; une recherche par seconde")
 local many = {}
 NOW = 70.0
@@ -506,7 +567,7 @@ NOW = 90.0
 local a2 = ISUnequipAction:new(player, sv, 1, "drop"); a2:complete()
 assert(sv:isActivated() and PSB.groundSince(sv) == 90.0, "serveur : reste allumé, heure notée")
 assert(sv.sprite == "PlasmaSaber.SaberLit", "serveur : modèle à lame avant d'aller au sol (allumé et lâché dans la même minute)")
-toGround(sv, 110, 110, 0); NOW = 90.5; pickUp(sv)
+toGround(sv, 110, 110, 0); NOW = 90.5; MS = MS + 6000; pickUp(sv)
 before = synced.charge
 local beforeMd = synced.moddata
 minute()
@@ -516,6 +577,40 @@ assert(synced.moddata == beforeMd, "serveur : plus de syncItemModData (à tous l
 near(synced.lastCharge.charge, 0.5 - 30 / 240, "serveur : la charge envoyée est celle du serveur")
 assert(synced.lastCharge.id == sv.id and synced.lastCharge.cell == true and synced.lastCharge.ground == nil, "serveur : sabre, cellule, heure de pose effacée")
 ok("serveur : heure notée à la pose, charge réglée à la minute après le ramassage et envoyée")
+
+say("== posé allumé pendant que la minute de jeu passe (0.2.10) : l'heure de pose reste, la lame use sa cellule au sol")
+for _, m in ipairs({ "server", "solo" }) do
+  for _, reason in ipairs({ "drop", "place" }) do
+    MODE = m; NOW = 200.0; MS = MS + 100000
+    local s = newSaber(0.5); hold(s); s:setActivated(true); PSB.applyState(s, player)
+    local a = ISUnequipAction:new(player, s, 1, reason)
+    if m == "solo" then a:start() end                -- le serveur n'appelle que complete()
+    a:complete()
+    NOW = NOW + 1 / 60; minute()                     -- la minute passe avant que le transfert finisse
+    assert(PSB.groundSince(s) ~= nil, m .. ", " .. reason .. " : heure de pose effacée par la minute")
+    toGround(s, 111, 111, 0); NOW = 200.0 + 0.5; MS = MS + 6000; pickUp(s)
+    fire("OnTick"); assert(PSB.dropping[s:getID()] == nil, m .. " : pose finie pas oubliée")
+    minute()
+    near(PSB.getCharge(s), 0.5 - 30 / 240, m .. ", " .. reason .. " : 30 min au sol retirées")
+    inv:Remove(s)
+  end
+end
+MODE = "client"; MS = MS + 100000                    -- chez le joueur d'un serveur : start() seulement
+local mine = newSaber(0.5); hold(mine); mine:setActivated(true)
+ISUnequipAction:new(player, mine, 1, "drop"):start()
+player.prim, player.sec = nil, nil                  -- le serveur a vidé les mains, le transfert n'est pas fini
+passes(2)
+assert(mine:isActivated(), "joueur : le sabre qu'il lâche s'éteint en chemin")
+-- serveur figé 12 s : le transfert attend toujours dans la file, puis la pose est annulée
+ISTimedActionQueue.queues[player] = { queue = { { item = "autre chose" }, { item = mine } } }
+for _ = 1, 12 do MS = MS + 1000; passes(1) end
+assert(mine:isActivated(), "joueur : serveur figé 12 s, le sabre qu'il lâche s'éteint")
+ISTimedActionQueue.queues[player] = { queue = {} }
+for _ = 1, 7 do MS = MS + 1000; passes(1) end
+assert(not mine:isActivated(), "joueur : pose annulée, le sabre reste allumé dans le sac")
+ISTimedActionQueue.queues[player] = nil
+inv:Remove(mine); MODE = "solo"
+ok("heure de pose gardée, 30 min retirées, pose oubliée ensuite (serveur et solo, lâché et posé)")
 
 -- ---------------------------------------------------------------- 0.2.5 : multijoueur (audit du 04/12/2026)
 say("== multijoueur, sur le serveur : un sabre « allumé » vide ou sans cellule ne tue pas d'un coup (triche)")
@@ -578,6 +673,48 @@ minute()
 assert(sb.sprite == "PlasmaSaber.Saber", "éteint dans le sac : modèle sans lame à la minute (avant d'être posé depuis le sac)")
 ok("serveur : sabre éteint puis lâché, ou éteint dans le sac, posé ensuite sans lame")
 
+-- 0.2.10 : les mains se vident sans ISUnequipAction (mort, chute, glissé à la ceinture). Le serveur vide les mains AVANT
+-- de recevoir l'état éteint du porteur (EquipPacket, puis SyncItemActivatedPacket : essayé avec les classes du jeu 42.23)
+say("== serveur : sabre allumé tombé des mains, ou glissé à la ceinture : sans lame pour les autres")
+do
+  local function emptied()
+    player.prim = nil; fireCore("OnEquipPrimary", player, nil)
+    player.sec = nil; fireCore("OnEquipSecondary", player, nil)
+  end
+  for _, before in ipairs({ true, false }) do
+    local f = newSaber(0.5); hold(f); f:setActivated(true); PSB.applyState(f, player)
+    if before then f:setActivated(false) end
+    emptied()
+    if before then assert(f.sprite == "PlasmaSaber.Saber", "déjà éteint : sans lame dans l'instant") end
+    f:setActivated(false); fireCore("OnTick")
+    assert(f.sprite == "PlasmaSaber.Saber", "éteint juste après : sans lame au tick suivant")
+    inv:Remove(f)
+  end
+  -- d'une main à deux : les mains se vident puis se remplissent, il reste allumé
+  local f = newSaber(0.5); hold(f); f:setActivated(true); PSB.applyState(f, player)
+  emptied(); hold(f); fireCore("OnTick")
+  assert(f:isActivated() and f.sprite == "PlasmaSaber.SaberLit", "repris dans le même tick : éteint")
+  emptied(); fireCore("OnTick")
+  assert(not f:isActivated() and f.sprite == "PlasmaSaber.Saber", "mains vidées sans message : resté allumé")
+  -- lâché allumé : il le reste, même si le serveur se fige avant le tick suivant
+  f:setActivated(true); hold(f); PSB.applyState(f, player)
+  ISUnequipAction:new(player, f, 1, "drop"):complete(); fireCore("OnEquipPrimary", player, nil)
+  MS = MS + 12000; fireCore("OnTick")
+  assert(f:isActivated() and f.sprite == "PlasmaSaber.SaberLit", "lâché allumé : éteint par la surveillance des mains")
+  inv:Remove(f)
+  -- un zombie change aussi d'objet en main ; en solo et chez un joueur, rien
+  fireCore("OnEquipPrimary", { isZombie = true }, nil)
+  for _, m in ipairs({ "client", "solo" }) do
+    MODE = m
+    f = newSaber(0.5); f.sprite = "PlasmaSaber.SaberLit"
+    fireCore("OnEquipPrimary", player, nil)
+    assert(f.sprite == "PlasmaSaber.SaberLit", m .. " : la surveillance des mains est au serveur")
+    inv:Remove(f)
+  end
+  MODE = "server"
+  ok("serveur : tombé des mains ou à la ceinture, sans lame ; d'une main à deux et lâché allumé, inchangé")
+end
+
 say("== multijoueur, chez un joueur : le sabre tenu par un autre joueur prend le modèle de son état")
 MODE = "client"
 local other = { isPlayer = true, resets = 0 }
@@ -586,6 +723,11 @@ function other:getPrimaryHandItem() return self.prim end
 function other:getSecondaryHandItem() return self.sec end
 function other:resetEquippedHandsModels() self.resets = self.resets + 1 end
 function other:isDead() return false end
+function other:isHandItem(it) return it ~= nil and (it == self.prim or it == self.sec) end
+function other:getAttachedItems()
+  local l = self.attached or {}
+  return { size = function() return #l end, getItemByIndex = function(_, i) return l[i + 1] end }
+end
 local online, asked = { player, other }, 0
 function getOnlinePlayers() asked = asked + 1; return newList(online) end
 local function frames(n) for _ = 1, n do fire("OnTick") end end
@@ -611,9 +753,21 @@ assert(late.sprite == "PlasmaSaber.SaberLit", "arrivé plus tard : allumé avec 
 local back2 = newItem("PlasmaSaber.PlasmaSaber"); back2.id = rs.id; back2:setActivated(true); back2.sprite = "PlasmaSaber.Saber"
 other.prim, other.sec = back2, back2; frames(30)
 assert(back2.sprite == "PlasmaSaber.SaberLit", "revenu à portée, même état qu'avant : le nouvel objet a quand même sa lame")
+-- 0.2.10 : revenu lame allumée : le modèle sauvegardé est bon, pas les valeurs (portes, arbres, critique, sons)
+local back4 = newItem("PlasmaSaber.PlasmaSaber"); back4.id = rs.id; back4:setActivated(true); back4.sprite = "PlasmaSaber.SaberLit"
+other.prim, other.sec = back4, back4; frames(30)
+assert(back4:getDoorDamage() == PlasmaSaber.STATS.on.door and back4._setTreeDamage == PlasmaSaber.STATS.on.tree
+  and back4._setCriticalChance == PlasmaSaber.STATS.on.crit, "revenu lame allumée : valeurs du sabre éteint gardées")
 local back3 = newItem("PlasmaSaber.PlasmaSaber"); back3.id = rs.id; back3.sprite = "PlasmaSaber.SaberLit"
 other.prim, other.sec = back3, back3; frames(30)
 assert(back3.sprite == "PlasmaSaber.Saber", "revenu à portée, éteint entre-temps : sans lame")
+-- 0.2.10 : glissé allumé à la ceinture : la copie accrochée arrive avec le modèle allumé
+local belt = newItem("PlasmaSaber.PlasmaSaber"); belt.id = rs.id; belt:setActivated(true); belt.sprite = "PlasmaSaber.SaberLit"
+other.prim, other.sec, other.attached = nil, nil, { newItem("PlasmaSaber.SaberCell"), belt }
+r = other.resets; frames(30)
+assert(belt.sprite == "PlasmaSaber.Saber" and not belt:isActivated() and other.resets == r + 1, "à la ceinture d'un autre : lame encore dessinée")
+frames(60); assert(other.resets == r + 1, "à la ceinture d'un autre : modèle refait sans raison")
+other.attached = nil
 -- le joueur de cet ordinateur n'est pas concerné (sa propre surveillance s'en occupe, checkPlayer)
 local mine = newSaber(0.5); hold(mine); mine:setActivated(true); mine.sprite = "PlasmaSaber.Saber"
 frames(30)
@@ -635,6 +789,52 @@ local notSaber = newItem("PlasmaSaber.SaberCell"); inv:AddItem(notSaber)
 assert(not PSB.receiveCharge(player, { id = notSaber.id, cell = true, charge = 1 }), "autre objet : rien")
 inv:Remove(rc); inv:Remove(notSaber)
 ok("porteur : charge, heure de pose et cellule retirée écrites ; objet inconnu ou autre objet ignorés")
+
+say("== écran partagé en multijoueur (0.2.10) : la réponse va au joueur qui a agi, pas au premier")
+do
+  local function localPlayer(n, item)
+    local p = { kills = 3, getOnlineID = function() return 20 + n end }
+    function p:getInventory() return { getItemById = function(_, id) return id == item.id and item or nil end } end
+    function p:getZombieKills() return self.kills end
+    function p:setZombieKills(k) self.kills = k end
+    return p
+  end
+  local s1, s2 = newSaber(0.9), newSaber(0.9)
+  local p1, p2 = localPlayer(0, s1), localPlayer(1, s2)
+  local realGet, realNum, realSend = getSpecificPlayer, getNumActivePlayers, sendServerCommand
+  getSpecificPlayer = function(i) return ({ [0] = p1, [1] = p2 })[i] end
+  getNumActivePlayers = function() return 2 end
+  local wire = {}
+  sendServerCommand = function(_, module, command, args) wire[#wire + 1] = { module, command, args } end
+  MODE = "server"
+  local onServer = newSaber(0.3); onServer.id = s2.id
+  PSB.sendCharge(p2, onServer)
+  MODE = "client"
+  for _, w in ipairs(wire) do fire("OnServerCommand", w[1], w[2], w[3]) end
+  near(PSB.getCharge(s2), 0.3, "le sabre du deuxième joueur reçoit sa charge")
+  near(PSB.getCharge(s1), 0.9, "celui du premier ne change pas")
+  fire("OnServerCommand", "PlasmaSaber", "kills", { n = 12, onlineID = 21 })
+  assert(p2.kills == 12 and p1.kills == 3, "les zombies tués par le deuxième lui sont comptés")
+  fire("OnServerCommand", "PlasmaSaber", "kills", { n = 7 })
+  assert(p1.kills == 7 and p2.kills == 12, "un serveur plus ancien (sans identifiant) : le premier joueur, comme avant")
+  getSpecificPlayer, getNumActivePlayers, sendServerCommand = realGet, realNum, realSend
+end
+ok("écran partagé : charge et zombies tués au bon joueur ; sans identifiant, au premier")
+
+-- 0.2.10, en jeu le 2026-12-28 : à la mort, le jeu du serveur pose le sabre dans la même image, encore allumé
+say("== tombé des mains allumé : chaque jeu l'éteint en le recevant au sol (0.2.10)")
+do
+  MODE = "client"
+  local f = newItem("PlasmaSaber.PlasmaSaber"); f:setActivated(true); f.sprite = "PlasmaSaber.SaberLit"
+  toGround(f, 130, 130, 0); fire("OnObjectAdded", f.world)
+  assert(not f:isActivated() and f.sprite == "PlasmaSaber.Saber", "tombé des mains : encore sa lame aux yeux des joueurs")
+  local g = newItem("PlasmaSaber.PlasmaSaber"); g:setActivated(true); g.sprite = "PlasmaSaber.SaberLit"; g:getModData()[PSB.GROUND] = NOW
+  toGround(g, 131, 130, 0); fire("OnObjectAdded", g.world)
+  assert(g:isActivated() and g.sprite == "PlasmaSaber.SaberLit", "lâché allumé : éteint à son arrivée au sol")
+  fire("OnObjectAdded", { }) ; fire("OnObjectAdded", { item = newItem("Base.Apple"), getItem = function(o) return o.item end })
+  MODE = "solo"
+  ok("tombé des mains : sans lame ; lâché allumé : la garde ; un autre objet n'est pas touché")
+end
 
 say("== minutes sautées par un serveur dont le temps va vite (0.2.9)")
 -- Banc de pz-modkit du 18/12/2026 : serveur dédié à x40, 52 appels d'EveryOneMinute pour 55,8 minutes de jeu. La lame
@@ -716,6 +916,90 @@ near(inv:getAllTypeRecurse("PlasmaSaber.SaberCell"):get(cellsNow() - 1):getCurre
 for _ = 1, 2 do local l = inv:getAllTypeRecurse("PlasmaSaber.SaberCell"); inv:Remove(l:get(l:size() - 1)) end
 FIXWITH = nil; MODE = "solo"
 ok("réparation avec un sabre à cellule, ou sabre cassé par la réparation : la cellule revient avec sa charge, marquée ; sinon rien")
+
+say("== insérer une cellule glissée entre-temps dans le sac (0.2.10)")
+MODE = "server"
+local sk = inv:AddItem(newItem("PlasmaSaber.PlasmaSaber"))
+local moved = inv:AddItem(newItem("PlasmaSaber.SaberCell"))
+local ins = PSB_InsertCellAction:new(player, sk, moved)
+inv:Remove(moved); bag:AddItem(moved)                       -- le transfert vers le sac se finit avant l'action
+assert(ins:isValid() and ins:complete() == true, "serveur : acceptée, la cellule est trouvée dans le sac")
+assert(PSB.getCharge(sk) == 1 and moved.container == nil and #bag.items == 0, "la cellule a quitté le sac : pas de double")
+assert(removedFrom == bag, "les joueurs sont prévenus pour le sac")
+-- client modifié : autre chose qu'un sabre ou qu'une cellule
+local junk = inv:AddItem(newItem("Base.Hammer"))
+local sk2 = inv:AddItem(newItem("PlasmaSaber.PlasmaSaber"))
+assert(PSB_InsertCellAction:new(player, sk2, junk):complete() == false and inv:contains(junk) and not PSB.hasCell(sk2), "un marteau n'est pas une cellule")
+local good = inv:AddItem(newItem("PlasmaSaber.SaberCell"))
+assert(PSB_InsertCellAction:new(player, junk, good):complete() == false and inv:contains(good) and junk.md == nil, "un marteau n'est pas un sabre")
+for _, x in ipairs({ sk, sk2, junk, good }) do inv:Remove(x) end
+ok("serveur : la cellule est retirée de là où elle est ; ni double, ni autre objet")
+
+say("== ramassé puis rangé avant la minute de jeu : le temps passé rangé, lame éteinte, ne compte pas (0.2.10)")
+local onlineBefore = getOnlinePlayers
+getOnlinePlayers = function() return newList({ player }) end      -- plus haut : les autres joueurs de la surveillance
+for _, mode in ipairs({ "solo", "server" }) do
+  MODE = mode; NOW = 100.0
+  local st = newSaber(1)
+  if mode == "solo" then ignite(st) else hold(st); st:setActivated(true) end
+  unequipFor(st, "drop")
+  scan(); scan()                                            -- la pose dure : le sabre est encore dans l'inventaire
+  assert(PSB.groundSince(st) == 100.0, mode .. " : en train d'être posé, l'heure de pose reste")
+  toGround(st, 120, 100, 0)
+  NOW = NOW + 5 / 60                                        -- 5 minutes de jeu au sol
+  pickUp(st)
+  scan()
+  if mode == "solo" then MS = MS + 2000; passes(8) else st:setActivated(false) end     -- éteint par le jeu du joueur
+  assert(not st:isActivated(), mode .. " : ramassé, éteint")
+  scan()
+  near(PSB.getCharge(st), 1 - 5 / 240, mode .. " : réglé en une seconde")
+  assert(PSB.groundSince(st) == nil, mode .. " : heure de pose effacée")
+  inv:Remove(st)                                            -- rangé dans un coffre
+  NOW = NOW + 10
+  inv:AddItem(st); minute(); scan()
+  near(PSB.getCharge(st), 1 - 5 / 240, mode .. " : 10 heures rangé, rien de plus")
+  inv:Remove(st); player.prim, player.sec = nil, nil
+end
+MODE = "client"
+local cl = newSaber(1); cl:getModData()[PSB.GROUND] = 90.0
+scan(); assert(PSB.groundSince(cl) == 90.0, "jeu d'un joueur : c'est le serveur qui règle")
+inv:Remove(cl)
+MODE = "solo"; getOnlinePlayers = onlineBefore
+ok("solo et serveur : réglé dès qu'il est éteint ; posé en ce moment ou chez un joueur : laissé")
+
+say("== changer de prise (0.2.10) : l'action du jeu vide les mains puis les remplit, le sabre reste allumé")
+for _, mode in ipairs({ "solo", "client" }) do
+  MODE = mode
+  local s = newSaber(1)
+  local function equipping(item) return setmetatable({ item = item, character = player }, { __index = ISEquipWeaponAction }) end
+  local function doing(...) ISTimedActionQueue.queues[player] = { queue = { ... } } end
+  local function hands(prim, sec)          -- comme ISEquipWeaponAction.complete, ou le paquet du serveur
+    player.prim = nil; fire("OnEquipPrimary", player, nil)
+    player.sec = nil; fire("OnEquipSecondary", player, nil)
+    local between = s:isActivated()
+    if prim then player.prim = prim; fire("OnEquipPrimary", player, prim) end
+    if sec then player.sec = sec; fire("OnEquipSecondary", player, sec) end
+    passes(2)
+    return between
+  end
+  for _, first in ipairs({ "mains", "perform" }) do
+    MS = MS + 5000; ignite(s); player.sec = nil
+    local a = equipping(s); doing(a)
+    if first == "perform" then assert(a:perform() == "faite", "l'action du jeu rend sa valeur"); doing() end
+    assert(hands(s, s) and s:isActivated(), mode .. ", " .. first .. " d'abord : éteint en passant à deux mains")
+    doing(equipping(s))
+    assert(hands(nil, s) and s:isActivated(), mode .. ", " .. first .. " d'abord : éteint en changeant de main")
+  end
+  MS = MS + 5000; doing(equipping(s)); hands(nil, nil); MS = MS + 20000; doing(); passes(20)
+  assert(not s:isActivated(), mode .. " : mains restées vides, sabre encore allumé")
+  ignite(s); doing(equipping(newSaber(1)))
+  assert(not hands(nil, nil), mode .. " : remplacé par une autre arme, éteint trop tard")
+  ignite(s); local a = equipping(s); doing(a); a:perform(); doing(); MS = MS + 2000
+  assert(not hands(nil, nil), mode .. " : tombé deux secondes après avoir été équipé, éteint trop tard")
+  ISTimedActionQueue.queues[player] = nil; inv:Remove(s)
+end
+MODE = "solo"
+ok("à deux mains, dans l'autre main ; remplacé ou tombé, il s'éteint tout de suite")
 
 say("== solo : pas de surveillance des autres joueurs")
 MODE = "solo"; asked = 0

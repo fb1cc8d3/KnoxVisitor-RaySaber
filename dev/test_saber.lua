@@ -43,6 +43,7 @@ local function newItem(fullType, isWeapon)
   it.maxUses = math.floor(1 / it.delta + 1e-9)
   it.uses = it.maxUses
   nextId = nextId + 1
+  function it:getContainer() return self.container end   -- 0.2.10
   function it:getFullType() return self.ft end
   function it:getID() return self.id end
   function it:hasModData() return self.md ~= nil end
@@ -52,6 +53,7 @@ local function newItem(fullType, isWeapon)
   function it:playActivateDeactivateSound() print("  sound " .. (self.act and "PSB_Ignite" or "PSB_Retract")) end
   function it:getWeaponSprite() return self.sprite end
   function it:setWeaponSprite(s) self.sprite = s end
+  function it:getDoorDamage() return self._setDoorDamage or 1 end   -- 1 : le script de l'objet
   for _, m in ipairs({"setMinDamage","setMaxDamage","setCriticalChance","setDoorDamage","setTreeDamage","setSwingSound","setZombieHitSound","setImpactSound","setDoorHitSound","setHitFloorSound","setJobType","setJobDelta"}) do
     it[m] = function(self, v) self["_" .. m] = v end
   end
@@ -134,7 +136,7 @@ function ISBaseTimedAction:stop() end
 function ISBaseTimedAction:getJobDelta() return 0.5 end
 function ISBaseTimedAction:setActionAnim() end
 local queue = {}
-ISTimedActionQueue = { add = function(a) table.insert(queue, a) end }
+ISTimedActionQueue = { queues = {}, add = function(a) table.insert(queue, a) end }
 local function runQueue() while #queue > 0 do local a = table.remove(queue, 1); assert(a:isValid(), "action invalid " .. a.Type); a:start(); a:update(); a:perform(); print("  complete -> " .. tostring(a:complete())) end end
 ISContextMenu = {}
 local function newMenu() local m = {opts = {}}; function m:addOption(name, target, fn, ...) local o = {name = name, target = target, fn = fn, args = {...}}; table.insert(self.opts, o); return o end; function m:addSubMenu(o, sub) o.sub = sub end; return m end
@@ -375,6 +377,7 @@ isServer = function() return true end
 sendServerCommand = function(p, module, command, args) table.insert(sent, { p = p, m = module, c = command, a = args }) end
 player.kills = 4
 function player:getZombieKills() return self.kills end
+function player:getOnlineID() return 20 end
 function player:setZombieKills(n) self.kills = n end
 local sz = Zombie(2.4)
 fire("OnWeaponHitCharacter", player, sz, saber, 8.0)
@@ -382,7 +385,30 @@ sz.h = 0; sz.dead = true; player.kills = 5   -- le jeu du serveur tue et compte
 tick()
 local k = nil
 for _, s in ipairs(sent) do if s.c == "kills" then k = s end end
-assert(k and k.p == player and k.m == "PlasmaSaber" and k.a.n == 5, "server sends the killer its kill count")
+assert(k and k.p == player and k.m == "PlasmaSaber" and k.a.n == 5 and k.a.onlineID == player:getOnlineID(), "server sends the killer its kill count")
+-- 0.2.10 : deux joueurs touchent le même zombie dans le même tick ; le jeu ignore le premier coup et tue avec le second.
+do
+  local second = setmetatable({ kills = 7, getOnlineID = function() return 33 end }, { __index = player })
+  sent = {}
+  local z2 = Zombie(2.4)
+  fire("OnWeaponHitCharacter", player, z2, saber, 8.0)
+  fire("OnWeaponHitCharacter", second, z2, saber, 8.0); z2.h = 0; z2.dead = true; second.kills = 8
+  tick()
+  local n1, n2
+  for _, s in ipairs(sent) do if s.c == "kills" then if s.p == player then n1 = s.a.n elseif s.p == second then n2 = s.a.n end end end
+  assert(n2 == 8 and n1 == 5, "two attackers: the second one, who killed, gets no kill count")
+  -- la santé déjà descendue dans ce tick par l'arme d'un autre mod Knox : le tueur reçoit son compte, rien à rendre
+  local z3 = Zombie(2.4); z3.h = 0.0001
+  sent = {}
+  fire("OnWeaponHitCharacter", second, z3, saber, 8.0); z3.h = 0; z3.dead = true; second.kills = 9
+  tick()
+  local n3
+  for _, s in ipairs(sent) do if s.c == "kills" and s.p == second then n3 = s.a.n end end
+  assert(n3 == 9, "health already lowered by another weapon: the killer gets no kill count")
+  local z4 = Zombie(2.4); z4.h = 0.0001
+  fire("OnWeaponHitCharacter", second, z4, saber, 8.0); tick()
+  assert(z4.h == 0.0001 and not z4.dead, "health already lowered by another weapon, hit ignored: not ours to give back")
+end
 sent = {}
 local sv = Zombie(2.4); fire("OnWeaponHitCharacter", player, sv, saber, 8.0); tick()   -- coup ignoré : pas de mort
 for _, s in ipairs(sent) do assert(s.c ~= "kills", "no kill, nothing sent") end

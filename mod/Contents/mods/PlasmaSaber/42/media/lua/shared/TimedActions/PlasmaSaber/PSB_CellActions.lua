@@ -32,6 +32,13 @@ local function findItem(character, item)
     return nil
 end
 
+-- 0.2.13 : refusé par le serveur parce que le jeu du joueur a une autre idée de la cellule : il lui envoie la vraie.
+-- Sans cela, « Retirer la cellule » restait au menu d'un sabre vide, et ne faisait rien.
+local function refuse(character, saber)
+    if saber ~= nil and PlasmaSaber.isSaber(saber) then PlasmaSaber.sendCharge(character, saber) end
+    return false
+end
+
 -- ---------------------------------------------------------------- insérer
 
 PSB_InsertCellAction = ISBaseTimedAction:derive("PSB_InsertCellAction")
@@ -68,7 +75,7 @@ end
 function PSB_InsertCellAction:complete()
     local saber = findItem(self.character, self.saber)
     local cell = findItem(self.character, self.cell)
-    if not saber or not cell or PlasmaSaber.hasCell(saber) then return false end
+    if not saber or not cell or PlasmaSaber.hasCell(saber) then return refuse(self.character, saber) end
     -- 0.2.10 : le serveur reçoit les deux objets du jeu d'un joueur : un sabre et une cellule, rien d'autre
     if not PlasmaSaber.isSaber(saber) or not PlasmaSaber.isCell(cell) then return false end
     PlasmaSaber.settleGround(self.character, saber)   -- efface une heure de pose restée (rien à retirer sans cellule)
@@ -135,7 +142,7 @@ end
 
 function PSB_RemoveCellAction:complete()
     local saber = findItem(self.character, self.saber)
-    if not saber or not PlasmaSaber.hasCell(saber) then return false end
+    if not saber or not PlasmaSaber.hasCell(saber) then return refuse(self.character, saber) end
     -- ramassé après avoir été posé allumé : d'abord la charge usée au sol (sinon on la récupérerait en
     -- retirant la cellule avant le passage de la minute)
     PlasmaSaber.settleGround(self.character, saber)

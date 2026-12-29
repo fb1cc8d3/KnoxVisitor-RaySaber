@@ -2,6 +2,47 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.2.13 — 2026-12-28
+
+**Sur un serveur, une cellule retirée pouvait rester affichée dans le sabre jusqu'à la reconnexion.** Avec une mauvaise connexion,
+le menu proposait *Retirer la cellule* et rien ne se passait. La cellule, elle, était bien revenue dans l'inventaire.
+
+**Un sabre posé allumé, ramassé puis rangé ou reposé dans la seconde vidait sa cellule, lame éteinte.** Plus maintenant. Un sabre
+rangé ainsi dans un meuble avec la version du Workshop (0.2.9) garde sa charge quand on l'en sort après la mise à jour.
+
+**En solo, lâcher ou poser un sabre allumé jouait le bruit de la lame qui s'éteint**, alors qu'il reste allumé au sol. Plus maintenant.
+
+**Sur un serveur, le sabre frappait comme une poignée éteinte pendant les trois premières secondes après l'allumage** : contre un joueur,
+un animal ou une porte, et contre les zombies si « un coup de lame allumée tue » est décochée.
+
+**Le sabre tenu à une main frappait presque dix fois moins fort que prévu, au hasard**, dans ces mêmes cas. Il frappe maintenant comme le
+katana du jeu.
+
+**Sur un serveur où l'armure des zombies peut tout arrêter** (*Défense maximum des armures de zombies* à 100), **un zombie en gilet
+pare-balles touché par le sabre se relevait aussitôt.** Il meurt.
+
+### Technique
+- « Lâcher » : le jeu éteint le sabre, vide les mains (`OnEquipPrimary` part aussitôt), puis `PSB_Drop.lua` le rallume. Le bruit partait entre les
+  deux ; `checkPlayer` laisse maintenant de côté un sabre qu'on est en train de poser (`PSB.isDropping`).
+- Le jeu garantit qu'une commande arrive, pas que deux commandes arrivent dans l'ordre. « 42 % » et « sans cellule », envoyées coup
+  sur coup par le serveur et lues à l'envers, laissaient au porteur l'état le plus vieux. Chaque envoi a maintenant un numéro, et
+  un numéro dépassé est ignoré (`PSB.sendCharge`, `PSB.receiveCharge`).
+- Si le serveur refuse d'insérer ou de retirer une cellule, il renvoie l'état du sabre : le menu se corrige tout seul.
+- L'heure où le sabre a été posé allumé n'était effacée qu'une fois par seconde réelle. Elle l'est maintenant dès qu'il s'éteint ou
+  quitte les mains, et quatre fois par seconde sur un serveur (`PSB.setLit`, `ISUnequipAction.complete`, `PSB.settleStowed`).
+- Le serveur croyait la pose en cours pendant 5 secondes. Ramassé puis rangé avant, avec une mauvaise connexion, le sabre partait
+  dans la caisse avec son heure. La pose est maintenant finie dès que plus personne ne porte le sabre.
+- L'heure de pose porte une marque (`PSB_groundV`) : celle d'une vieille sauvegarde, sur un sabre éteint, est effacée sans rien retirer.
+- Le serveur calcule les dégâts avec SA copie de l'arme, et l'allumage n'y change que l'état. Il règle maintenant les sabres en main quatre
+  fois par seconde (`PSB.settleHands`), sauf un sabre allumé sans charge. Vu en jeu entre deux joueurs : 0,33 de dégâts avant, 17 après.
+- Le jeu tire bien plus bas les dégâts d'une arme à deux mains tenue à une main, sauf si son minimum et son maximum sont égaux (katana : 8
+  et 8). `PSB.STATS.on` passe de 7–10 à 8,5–8,5 : même moyenne à deux mains, environ 6,5 par coup à une main au lieu de 0,4 à 6.
+- Mort donnée par le serveur (`PSB.killArmored`) : le zombie est d'abord retiré au joueur dont le jeu le fait bouger (`setOwner(nil)`,
+  `setOwnerPlayer(nil)`). Sinon ce jeu renvoie l'état d'avant, et le zombie revit pour tous en un dixième de seconde.
+- « Lâcher » annulé, puis « Déséquiper » dans les cinq secondes : le bruit d'extinction manquait (`PSB_Drop.lua`).
+- Trouvé en jouant hors jeu des milliers de suites d'actions tirées au hasard, puis en frappant pour de vrai sur un serveur.
+- Essai hors jeu `dev/test_sol.lua` : 106 mutations sur 106.
+
 ## 0.2.12 — 2026-12-28
 
 **Le sabre s'allumait et s'éteignait sans bruit** depuis une mise à jour du jeu. Il siffle de nouveau, y compris quand on le range

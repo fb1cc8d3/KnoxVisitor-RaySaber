@@ -120,6 +120,12 @@ function wemit:stopSound(id) self.playing[id] = nil; world.stopped = id; print("
 function getWorld() return { getFreeEmitter = function(_, x, y, z) wemit.pos = { x, y, z }; return wemit end } end
 function player:getInventory() return inv end
 function player:getPrimaryHandItem() return self.prim end
+do local H = {}   -- comme le jeu : chaque main qui change déclenche son événement aussitôt
+  local ev = { prim = "OnEquipPrimary", sec = "OnEquipSecondary" }
+  player.prim, player.sec = nil, nil
+  setmetatable(player, { __index = function(_, k) if ev[k] then return H[k] end end,
+    __newindex = function(t, k, v) if not ev[k] then rawset(t, k, v) elseif H[k] ~= v then H[k] = v; fire(ev[k], t, v) end end })
+end
 function player:getSecondaryHandItem() return self.sec end
 function player:isHandItem(it) return it == self.prim or it == self.sec end
 function player:isDead() return false end
@@ -186,7 +192,7 @@ click(m.opts[1].sub.opts[1]); runQueue()
 assert(not inv:contains(cell), "cell should be gone"); print("  charge " .. PlasmaSaber.getCharge(saber))
 print("== allumer via le menu du jeu")
 ISInventoryPaneContextMenu.onActivateItem(saber, 0); ticks(10)
-assert(saber.sprite == "PlasmaSaber.SaberLit" and saber._setMinDamage == 7.0, "lit state")
+assert(saber.sprite == "PlasmaSaber.SaberLit" and saber._setMinDamage == 8.5 and saber._setMaxDamage == 8.5, "lit state")
 print("== 50 coups")
 for i = 1, 50 do fire("OnWeaponHitCharacter", player, {}, saber, 5) end
 print("  charge " .. PlasmaSaber.getCharge(saber)); ticks(10)
@@ -351,7 +357,11 @@ print("  ok : coup ignoré par le jeu : santé rendue à l'identique au tick sui
 do   -- 0.2.11 : gilet pare-balles et « Défense maximum des armures de zombies » à 100 : dégâts à 0, le jeu ne tue jamais
   local function strike(damage, applied, max, client)
     local z = Zombie(1.5)
-    function z:Kill() self.dead, self.killed = true, (self.killed or 0) + 1 end
+    -- sur un serveur, un zombie conduit par le jeu d'un joueur et tué sans lui être retiré revit en 0,1 s (vu en jeu, 42.23.0)
+    z.owner, z.ownerPlayer = "connexion", "joueur"
+    function z:setOwner(o) self.owner = o end
+    function z:setOwnerPlayer(o) self.ownerPlayer = o end
+    function z:Kill() self.killed = (self.killed or 0) + 1; self.dead = not (isServer() and (self.owner or self.ownerPlayer)) end
     SandboxVars.ZombieLore = { ZombiesMaxDefense = max }
     local real = isClient
     if client then isClient = function() return true end end
@@ -363,6 +373,11 @@ do   -- 0.2.11 : gilet pare-balles et « Défense maximum des armures de zombies
   local k = player:getZombieKills()
   local z = strike(0, true, 100)
   assert(z.dead and z.killed == 1 and player:getZombieKills() == k + 1, "armor at 100: killed by the mod, counted once")
+  local realServer, realKills = isServer, PlasmaSaber.sendKills   -- 0.2.13 : retiré à son conducteur avant d'être tué, sinon il revit
+  isServer, PlasmaSaber.sendKills = function() return true end, function() end
+  z = strike(0, true, 100)
+  isServer, PlasmaSaber.sendKills = realServer, realKills
+  assert(z.dead and z.killed == 1 and z.owner == nil and z.ownerPlayer == nil, "armor at 100 on a server: the death holds")
   z = strike(0, true, 85); assert(not z.dead and z.h == 1.5, "default armor: a hit without damage does not kill")
   z = strike(8.0, false, 100); assert(not z.dead and z.h == 1.5, "armor at 100: a hit the game ignores does not kill")
   z = strike(0, true, 100, true); assert(not z.dead and z.h == 1.5, "a player's game in multiplayer: the server decides")
@@ -406,6 +421,7 @@ print("== multijoueur, sur le serveur : le tueur reçoit son nombre de zombies t
 local sent = {}
 local realIsServer, realSend = isServer, sendServerCommand
 isServer = function() return true end
+getOnlinePlayers = function() return { size = function() return 1 end, get = function() return player end } end
 sendServerCommand = function(p, module, command, args) table.insert(sent, { p = p, m = module, c = command, a = args }) end
 player.kills = 4
 function player:getZombieKills() return self.kills end

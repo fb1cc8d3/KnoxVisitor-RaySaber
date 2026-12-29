@@ -11,7 +11,7 @@ Ce mod ajoute le **Sabre à rayons**, une arme à deux mains à trouver ou à fa
 zombie et la lame éclaire autour de vous ; éteint, ce n'est qu'une poignée en métal. Il marche avec une **Cellule de
 sabre à rayons**, que vous rechargez sur le *Chargeur de batterie* du jeu.
 
-Version **0.2.12** · Build 42.22+ · solo · multijoueur en test · 6 langues · Mod ID `PlasmaSaber` · Workshop : [3851404615](https://steamcommunity.com/sharedfiles/filedetails/?id=3851404615)
+Version **0.2.13** · Build 42.22+ · solo · multijoueur en test · 6 langues · Mod ID `PlasmaSaber` · Workshop : [3851404615](https://steamcommunity.com/sharedfiles/filedetails/?id=3851404615)
 
 <!-- in-game animation: coming -->
 
@@ -172,7 +172,7 @@ cellules toutes faites.
 | | Éteint | Allumé | Katana du jeu |
 |---|---|---|---|
 | Un coup sur un zombie | le blesse un peu | **le tue** (option) | dégâts normaux |
-| Dégâts | 0,2 – 0,4 | 7 – 10 (contre un zombie, seulement si l'option est désactivée) | 8 |
+| Dégâts | 0,2 – 0,4 | 8,5 (contre un zombie, seulement si l'option est désactivée) | 8 |
 | Chance de critique | 5 % | 40 % | 35 % |
 | Dégâts aux portes / aux arbres | 1 / 0 | 15 / 10 | 8 / 1 |
 | Solidité | 20, s'use 1 coup sur 40 | 20, s'use 1 coup sur 40 | 10, s'use 1 coup sur 15 |
@@ -287,7 +287,7 @@ secteur à l'intérieur d'une pièce). Comptez environ 4 % par quart d'heure de 
 *Chargeur de batterie* > *Retirer la cellule (x%)*.
 
 **Le sabre est trop fort.** Désactivez *Un coup de lame allumée tue un zombie* dans les options de la partie : la
-lame allumée fait alors ses dégâts normaux (7 à 10).
+lame allumée fait alors ses dégâts normaux (8,5).
 
 ## Signaler un bug
 

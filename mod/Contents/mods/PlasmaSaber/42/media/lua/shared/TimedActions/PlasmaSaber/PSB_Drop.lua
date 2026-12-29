@@ -25,7 +25,11 @@ end
 -- « presque instantané », pas d'animation), sans éteindre la lame.
 local vanillaStart = ISUnequipAction.start
 function ISUnequipAction:start()
-    if not keepsLit(self) then return vanillaStart(self) end
+    if not keepsLit(self) then
+        -- 0.2.13 : « Lâcher » annulé puis « Déséquiper » dans les 5 s : ce n'est plus une pose, son bruit d'extinction se joue
+        if PSB.isSaber(self.item) then PSB.dropping[self.item:getID()] = nil end
+        return vanillaStart(self)
+    end
     self.item:setJobType(getText("ContextMenu_Unequip") .. " " .. self.item:getName())
     self.item:setJobDelta(0.0)
     PSB.dropping[self.item:getID()] = getTimestampMs()   -- PSB_Client.lua ne l'éteint pas en chemin
@@ -36,6 +40,8 @@ local vanillaComplete = ISUnequipAction.complete
 function ISUnequipAction:complete()
     if not keepsLit(self) then
         local result = vanillaComplete(self)
+        -- 0.2.13 : posé allumé, ramassé puis rangé dans la seconde : son temps au sol est réglé avant qu'il ne parte
+        if PSB.isSaber(self.item) then PSB.settleGround(self.character, self.item) end
         -- 0.2.5 : un sabre rangé, ou lâché / posé éteint, prend tout de suite le modèle sans lame. Sur un serveur, sa
         -- copie pouvait encore avoir la lame (l'état éteint arrive par SyncItemActivated, qui ne change pas le modèle ;
         -- le serveur ne le remettait qu'à la minute) : éteint puis posé dans la même minute, les joueurs l'auraient vu

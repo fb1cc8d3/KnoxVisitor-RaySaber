@@ -28,8 +28,11 @@ PSB.LOW_CHARGE = 0.10
 -- Pour comparer : katana du jeu 8 / 8, machette 2 / 3, batte de baseball 0.8 / 1.1.
 -- Avec l'option « Un coup de lame allumée tue un zombie », les dégâts allumés ne comptent plus contre
 -- les zombies (le coup tue quels que soient les dégâts) ; ils comptent encore contre les joueurs.
+-- 0.2.13 : allumé, minimum et maximum égaux, comme le katana du jeu (8 et 8). Avec 7 et 10, un sabre tenu à une main frappait
+-- presque dix fois moins fort, au hasard (mesuré en jeu le 29/12/2026 : 0,4 à 6 par coup, contre 6 pour le katana, et autant
+-- pour un katana réglé à 7 et 10) : le jeu tire bien plus bas une arme à deux mains tenue à une main, sauf si les deux sont égaux.
 PSB.STATS = {
-    on  = { min = 7.0, max = 10.0, crit = 40.0, door = 15, tree = 10,
+    on  = { min = 8.5, max = 8.5, crit = 40.0, door = 15, tree = 10,
             swing = "PSB_Swing", hit = "PSB_Hit", doorHit = "PSB_HitHard", floorHit = "PSB_Hit" },
     off = { min = 0.2, max = 0.4, crit = 5.0, door = 1, tree = 0,
             swing = "LeadPipeSwing", hit = "LeadPipeHit", doorHit = "LeadPipeHit", floorHit = "LeadPipeHit" },
@@ -87,6 +90,9 @@ end
 --   - quand un joueur le ramasse, la charge est vraiment retirée et l'heure effacée (PSB.settleGround, solo ou
 --     serveur) ; lame éteinte si la cellule est vide.
 PSB.GROUND = "PSB_ground"
+-- 0.2.13 : posée avec l'heure. Jusqu'à la 0.2.9, un sabre ramassé puis rangé dans la minute gardait son heure de pose, éteint au
+-- fond d'un meuble ; en le sortant, tout ce temps vidait sa cellule. Sans cette marque et lame éteinte, l'heure ne compte pas.
+PSB.GROUND_MARK = "PSB_groundV"
 PSB.dropping = PSB.dropping or {}   -- sabres qu'on est en train de poser (ID → heure réelle, ms), chez le joueur et là
 PSB.DROP_GRACE_MS = 5000            -- où le jeu décide (solo, serveur : 0.2.10) ; au plus 5 s
 
@@ -127,12 +133,20 @@ function PSB.localPlayer(onlineID)
     return getSpecificPlayer(0)
 end
 
+-- 0.2.13 : le jeu garantit qu'une commande arrive, pas que deux commandes arrivent dans l'ordre. « 42 % » puis « sans
+-- cellule », envoyées coup sur coup et lues à l'envers, laissaient au porteur une cellule fantôme jusqu'à la reconnexion.
+-- Chaque envoi du serveur a donc un numéro qui monte ; un numéro déjà dépassé pour ce sabre est ignoré.
+local chargeSent = 0       -- serveur
+local chargeRead = {}      -- jeu du porteur : [identifiant du sabre] = dernier numéro lu
+
 function PSB.sendCharge(character, saber)
     if not isServer() or not character or not saber then return end
     local md = saber:getModData()
     local cell = md.PSB_cell
+    chargeSent = chargeSent + 1
     sendServerCommand(character, "PlasmaSaber", PSB.CMD_CHARGE, {
         id = saber:getID(),
+        n = chargeSent,
         cell = cell ~= nil,
         cellType = cell and cell.type or nil,
         charge = cell and tonumber(cell.charge) or nil,
@@ -171,6 +185,9 @@ function PSB.receiveCharge(player, args)
     if not player or not id then return false end
     local saber = player:getInventory():getItemById(id)
     if not saber or saber:getFullType() ~= PSB.SABER then return false end
+    local n = tonumber(args.n) or 0
+    if n < (chargeRead[id] or 0) then return true end      -- un état plus vieux que le sien
+    chargeRead[id] = n
     local md = saber:getModData()
     if args.cell then
         md.PSB_cell = { type = args.cellType or PSB.CELL, charge = tonumber(args.charge) or 0 }
@@ -212,6 +229,7 @@ function PSB.markGround(saber, now)
     PSB.settleGround(nil, saber, now)
     if not saber:isActivated() or PSB.getCharge(saber) <= 0 then return false end
     saber:getModData()[PSB.GROUND] = now or PSB.nowHours()
+    saber:getModData()[PSB.GROUND_MARK] = true
     PSB.log(string.format("left lit on the ground, charge %.1f%%", PSB.getCharge(saber) * 100))
     return true
 end
@@ -220,7 +238,10 @@ end
 -- s'éteint si la cellule est vide. Seulement en solo ou sur le serveur. Renvoie true s'il avait été posé allumé.
 function PSB.settleGround(character, saber, now)
     if PSB.groundSince(saber) == nil then return false end
-    local use = PSB.groundUse(saber, now)
+    local md = saber:getModData()
+    local stale = md[PSB.GROUND_MARK] == nil and not saber:isActivated()
+    local use = stale and 0 or PSB.groundUse(saber, now)
+    md[PSB.GROUND_MARK] = nil
     saber:getModData()[PSB.GROUND] = nil
     local cell = PSB.getCell(saber)
     local before = cell and (tonumber(cell.charge) or 0) or 0
@@ -330,6 +351,9 @@ function PSB.setLit(character, saber, lit, playSound, reason)
     PSB.log((lit and "ignite" or "retract") .. " (" .. tostring(reason or "?") .. "), charge "
         .. PSB.percent(PSB.getCharge(saber)) .. "%")
     saber:setActivated(lit)
+    -- 0.2.13 : posé allumé puis ramassé, il s'éteint ici : le temps passé au sol est réglé tout de suite. Reposé ou rangé
+    -- dans la seconde (PSB.settleStowed), il gardait son heure de pose et, lame éteinte, vidait sa cellule.
+    if not lit and not isClient() then PSB.settleGround(character, saber) end
     if isClient() and character then
         syncItemActivated(character, saber)
     end
@@ -413,27 +437,51 @@ local function playersToCheck()
     return list
 end
 
--- 0.2.10 : chaque seconde réelle, un sabre porté et éteint qui garde une heure de pose est réglé tout de suite. À la
+-- 0.2.10 : chaque quart de seconde réelle (chaque seconde avant la 0.2.13), un sabre porté et éteint qui garde une heure
+-- de pose est réglé tout de suite. À la
 -- minute seulement, un sabre ramassé puis rangé dans un meuble avant la minute de jeu suivante (jusqu'à 60 s sur un
 -- serveur dont la journée dure 24 h) gardait son heure de pose : tout le temps passé dans le meuble, lame éteinte,
 -- était retiré à la cellule (essai hors jeu du 26/12/2026 : 5 min au sol puis 10 h rangé, 0 % au lieu de 97,9 %).
--- Allumé, il est laissé : celui qu'on pose reste un instant dans l'inventaire avec son heure (PSB_Drop.lua) ; celui
--- qu'on ramasse est éteint en une seconde par le jeu du joueur (PSB_Client.lua, checkInventory).
-PSB.SETTLE_MS = 1000
+-- Allumé, il n'est laissé que pendant qu'on le pose : il reste un instant dans l'inventaire avec son heure (PSB_Drop.lua).
+-- Ramassé, il est éteint en une seconde par le jeu du joueur (PSB_Client.lua, checkInventory).
+-- 0.2.13 : une pose est finie dès que plus personne ne porte le sabre. Le serveur, qui ne regarde pas le sol, la croyait en
+-- cours pendant 5 s (DROP_GRACE_MS) : ramassé puis rangé avant, il partait dans la caisse avec son heure.
+PSB.SETTLE_MS = 250
 local nextSettle = 0
+
+-- 0.2.13, sur le serveur : l'arme en main suit l'état allumé. Le serveur compte les dégâts d'un coup avec SA copie du sabre (42.23,
+-- Hit.getHitDamageData), et le message du porteur n'y change que l'état, sans appeler de Lua (SyncItemActivatedPacket). Ses
+-- valeurs ne suivaient qu'à la minute de jeu suivante : allumé, le sabre frappait d'abord comme une poignée éteinte.
+-- Allumé sans charge (jeu modifié), il garde celles de la poignée : la minute l'éteint.
+function PSB.settleHands(player)
+    for _, saber in ipairs(PSB.handSabers(player)) do
+        if not saber:isActivated() or PSB.currentCharge(saber) > 0 then PSB.applyState(saber, player) end
+    end
+end
+
 function PSB.settleStowed()
     if isClient() then return end
     local ms = getTimestampMs()
     if ms < nextSettle and nextSettle - ms <= PSB.SETTLE_MS then return end
     nextSettle = ms + PSB.SETTLE_MS
     PSB.forgetDrops()
+    local carried = {}
     for _, player in ipairs(playersToCheck()) do
+        if isServer() then PSB.settleHands(player) end
         local list = player:getInventory():getAllTypeRecurse(PSB.SABER)
         for i = 0, list:size() - 1 do
             local saber = list:get(i)
-            if not saber:isActivated() and PSB.groundSince(saber) then PSB.settleGround(player, saber) end
+            carried[saber:getID()] = true
+            if PSB.groundSince(saber) and not (saber:isActivated() and PSB.isDropping(saber)) then
+                PSB.settleGround(player, saber)
+            end
         end
     end
+    local landed = {}
+    for id in pairs(PSB.dropping) do
+        if not carried[id] then table.insert(landed, id) end
+    end
+    for _, id in ipairs(landed) do PSB.dropping[id] = nil end
 end
 
 -- 0.2.10, sur le serveur : un sabre allumé qui quitte les mains sans l'action ISUnequipAction (mort, chute par-dessus une
@@ -554,8 +602,14 @@ function PSB.armorStops(attacker, damage)
 end
 
 -- Là où le jeu décide (solo, serveur) : le jeu transmet ensuite la mort aux joueurs.
+-- 0.2.13 : sur un serveur, le zombie est d'abord retiré au joueur dont le jeu le fait bouger. Sinon ce jeu, qui ne sait rien de cette
+-- mort, renvoie aussitôt l'état d'avant, et le zombie revit pour tous un dixième de seconde plus tard (vu en jeu le 29/12/2026).
 function PSB.killArmored(zombie, hit)
     if instanceof(hit.attacker, "IsoPlayer") then hit.attacker:setZombieKills(hit.attacker:getZombieKills() + 1) end
+    if isServer() then
+        zombie:setOwner(nil)
+        zombie:setOwnerPlayer(nil)
+    end
     zombie:Kill(hit.weapon, hit.attacker)
     PSB.sendKills(hit.attacker)
 end

@@ -30,12 +30,16 @@ Valeurs (`PlasmaSaber.STATS`, `PSB_Core.lua`), à comparer au katana du jeu (`me
 
 | | Éteint | Allumé | Katana du jeu |
 |---|---|---|---|
-| Dégâts | 0,2 – 0,4 | 7 – 10 (× option *Multiplicateur de dégâts du sabre*) | 8 |
+| Dégâts | 0,2 – 0,4 | 8,5 (× option *Multiplicateur de dégâts du sabre*) | 8 |
 | Chance de critique | 5 % | 40 % | 35 % |
 | Dégâts aux portes / aux arbres | 1 / 0 | 15 / 10 | 8 / 1 |
 | Dégâts des coups critiques | × 4 | × 4 | × 6 |
 | Solidité | 20, s'use 1 coup sur 40 | 20, s'use 1 coup sur 40 | 10, s'use 1 coup sur 15 |
 | Sons | ceux du tuyau en plomb | mouvement, coups, coups au sol : sons de lame du mod (le reste : tuyau en plomb) | |
+
+Le minimum et le maximum sont égaux depuis la 0.2.13, comme pour le katana : tenue à une main, une arme à deux mains dont les deux
+diffèrent (7 à 10 jusque-là) frappe presque dix fois moins fort, au hasard (mesuré en jeu le 29/12/2026 : 0,4 à 6 par coup, contre
+6 pour le katana ; un katana réglé à 7 et 10 fait pareil). À 8,5, chaque coup à une main fait environ 6,5.
 
 Dans les deux états : arme à deux mains (*Armes tranchantes longues*), jusqu'à 3 cibles par coup (si l'option du jeu
 *Armes multi-coups*, `MultiHitZombies`, est cochée : elle ne l'est qu'en Outbreak et Rising ; sinon une seule), poids 1,2,
@@ -129,7 +133,8 @@ glissée dans un sac juste avant y restait alors que le sabre était chargé (ce
 
 En multijoueur, c'est le serveur qui tient la charge (insertion, retrait, consommation, temps passé au sol) et qui
 l'envoie au seul joueur qui porte le sabre (0.2.6, `PlasmaSaber.sendCharge`) : `sendServerCommand`, commande
-`charge` (numéro de l'objet, cellule ou non, type de cellule, charge, heure de pose au sol), que le jeu n'envoie que
+`charge` (numéro de l'objet, cellule ou non, type de cellule, charge, heure de pose au sol, numéro
+d'envoi depuis la 0.2.13), que le jeu n'envoie que
 depuis le serveur et qu'à la connexion de ce joueur (vérifié : `LuaManager$GlobalObject.sendServerCommand`,
 `GameServer.sendServerCommand`). Chez lui, `PSB_Client.lua` la reçoit (`OnServerCommand`) et
 `PlasmaSaber.receiveCharge` l'écrit dans son exemplaire du sabre, cherché par son numéro dans l'inventaire, sacs
@@ -141,8 +146,8 @@ erreur Java en lisant le paquet (`NullPointerException` dans `SyncItemModDataPac
 le conteneur du porteur sans vérifier qu'il existe ; vue chez le deuxième joueur, dans la première partie de
 l'essai du matin seulement). Les autres joueurs n'ont pas besoin de la charge : l'état allumé / éteint leur arrive
 toujours (`syncItemActivated`). Vu en jeu (0.2.6, essai local du 05/12/2026 après-midi) : la charge arrive au
-porteur après le retrait et l'insertion d'une cellule, plus aucune erreur `SyncItemModDataPacket` ✅ ; ⏳ la
-décharge au fil du temps et le sabre posé.
+porteur après le retrait et l'insertion d'une cellule, plus aucune erreur `SyncItemModDataPacket` ✅ ; la
+décharge au fil du temps et le sabre posé, vus depuis (18 et 28/12/2026) ✅.
 
 Une cellule trouvée hors d'un magasin n'est pas forcément pleine : 4 fois sur 10, le jeu tire sa charge au hasard
 (vérifié : `ItemPickerJava.doRollItemInternal`, `DrainableComboItem.randomizeUses`, contrôle `isShop`). En magasin,
@@ -154,7 +159,7 @@ Vu en jeu (0.1.7 le 2026-11-29, 0.2.5 le 2026-12-04 : 6 zombies tués d'un coup 
 
 1. Un zombie a jusqu'à 3,8 de santé (vérifié : `IsoZombie.resetForReuse`), et le jeu réduit encore les dégâts d'un
    coup avant de les retirer (`IsoGameCharacter.processHitDamage`,
-   `CombatManager.applyGlobalDamageReductionMultipliers`) : même 7 à 10 de dégâts ne tuent pas toujours.
+   `CombatManager.applyGlobalDamageReductionMultipliers`) : même 8,5 de dégâts ne tuent pas toujours.
 2. `OnWeaponHitCharacter` arrive avant que le jeu retire les dégâts (vérifié : `IsoGameCharacter.Hit`, puis
    `processHitDamage`, qui ne lit pas la santé, et `hitConsequences`). Si l'arme est le sabre **allumé**
    (`isActivated()`) **avec de la charge** (depuis la 0.2.5 : `PlasmaSaber.currentCharge`, temps passé allumé au
@@ -167,7 +172,7 @@ Vu en jeu (0.1.7 le 2026-11-29, 0.2.5 le 2026-12-04 : 6 zombies tués d'un coup 
    La santé est un nombre à virgule du jeu (float) : 0,0001 revient en Lua comme 0,0000999…, d'où une petite marge.
 4. Le coup mortel est posé **avant** la consommation du coup : le coup qui vide la cellule et éteint la lame tue
    encore.
-5. Option désactivée : la lame allumée fait ses dégâts normaux (7 à 10, × *Multiplicateur de dégâts du sabre*).
+5. Option désactivée : la lame allumée fait ses dégâts normaux (8,5, × *Multiplicateur de dégâts du sabre*).
    Avec l'option, ce multiplicateur ne change rien contre les zombies ; il compte encore contre les joueurs.
 6. **Le compte du joueur en multijoueur (0.2.8)** : quand le jeu du joueur n'applique pas lui-même le coup, c'est
    le serveur qui tue et compte le zombie (`getZombieKills()`) ; le jeu du joueur ne reçoit ce compte qu'à la
@@ -210,7 +215,8 @@ Le jeu range la cellule sous *Brancher une batterie de voiture* et propose *Reti
 (`ISWorldObjectContextMenu.handleCarBatteryCharger`). Après le jeu (événement `OnFillWorldObjectContextMenu`), le
 mod renomme ces choix pour la cellule (*Brancher une cellule de sabre à rayons*, *Retirer la cellule*) ; s'il y a
 aussi des batteries de voiture, les cellules sortent de leur liste dans un choix à part. Les actions restent celles
-du jeu (`PSB_Charger.lua`). Vu en jeu le 2026-11-29 ; le cas « cellule et batterie de voiture ensemble » ⏳.
+du jeu (`PSB_Charger.lua`). Vu en jeu le 2026-11-29 ; le cas « cellule et batterie de voiture ensemble » ✅ le
+2026-12-29 (serveur dédié : chaque objet dans sa liste, branché puis retiré, vu par les deux joueurs).
 
 ## Erreur du jeu au clic droit près d'un chargeur (0.1.8)
 
@@ -243,7 +249,7 @@ Le son `PSB_Hum` a `loop = true` : il boucle tout seul, même si c'est un fichie
 `emitter:setVolume(id, v)`, qui ne vaut que pour ce joueur (vérifié : `FMODSoundEmitter.setVolume`,
 `FMODSoundEmitter$Sound.getVolume`). Depuis la 0.1.6, il est arrêté par son identifiant (`emitter:stopSound(id)`),
 qui prévient aussi les autres joueurs en multijoueur ; l'arrêt par nom ne le fait pas (vérifié :
-`FMODSoundEmitter.stopSound`, `sendStopSound` ; ⏳ multijoueur pas testé).
+`FMODSoundEmitter.stopSound`, `sendStopSound` ; ✅ arrêté aussi chez l'autre joueur, 28/12/2026).
 
 ## Triche « Invisible » du mode debug
 

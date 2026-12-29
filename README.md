@@ -11,7 +11,7 @@ This mod adds the **Ray Saber**, a two-handed weapon you find or build. Lit, one
 lights up your surroundings; unlit, it is just a metal hilt. It runs on a **Ray Saber Cell** that you recharge on
 the game's *Car Battery Charger*.
 
-Version **0.2.12** · Build 42.22+ · single player · multiplayer in testing · 6 languages · Mod ID `PlasmaSaber` · Workshop: [3851404615](https://steamcommunity.com/sharedfiles/filedetails/?id=3851404615)
+Version **0.2.13** · Build 42.22+ · single player · multiplayer in testing · 6 languages · Mod ID `PlasmaSaber` · Workshop: [3851404615](https://steamcommunity.com/sharedfiles/filedetails/?id=3851404615)
 
 <!-- in-game animation: coming -->
 
@@ -168,7 +168,7 @@ ready-made cells.
 | | Unlit | Lit | Vanilla katana |
 |---|---|---|---|
 | One hit on a zombie | hurts it a little | **kills it** (option) | normal damage |
-| Damage | 0.2 – 0.4 | 7 – 10 (against zombies, only with the option off) | 8 |
+| Damage | 0.2 – 0.4 | 8.5 (against zombies, only with the option off) | 8 |
 | Critical chance | 5 % | 40 % | 35 % |
 | Door / tree damage | 1 / 0 | 15 / 10 | 8 / 1 |
 | Durability | 20, wears 1 hit in 40 | 20, wears 1 hit in 40 | 10, wears 1 hit in 15 |

@@ -311,7 +311,8 @@ local function checkPlayer(player)
     for _, saber in ipairs(lastLit[num] or {}) do
         if saber:isActivated() and not player:isHandItem(saber) and putOut(player, saber) then
             PSB.setLit(player, saber, false, not saber:getWorldItem(), "left hands")
-        elseif not saber:isActivated() and PSB.heard[saber:getID()] ~= false and not saber:getWorldItem() then
+        elseif not saber:isActivated() and PSB.heard[saber:getID()] ~= false and not saber:getWorldItem()
+            and not PSB.isDropping(saber) then      -- (0.2.13 : « Lâcher » l'éteint un instant, PSB_Drop le rallume)
             PSB.playLit(player, saber, false)       -- éteint par le jeu (« Déséquiper ») ou par le serveur (0.2.12)
         end
     end

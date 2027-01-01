@@ -152,6 +152,10 @@ local function onRemove(player, saber)
     ISTimedActionQueue.add(PSB_RemoveCellAction:new(player, saber))
 end
 
+-- 0.2.14 : l'image d'un mod ne se trouve que par son chemin. getTexture(CELL_ICON) rendait nil (42.23.0) :
+-- les lignes de la cellule n'avaient pas d'icône.
+local CELL_ICON = "media/textures/Item_PSB_SaberCell.png"
+
 local function onFillInventoryMenu(playerNum, context, items)
     local player = getSpecificPlayer(playerNum)
     local saber
@@ -165,13 +169,13 @@ local function onFillInventoryMenu(playerNum, context, items)
     if PSB.hasCell(saber) then
         local label = getText("ContextMenu_PSB_RemoveCell") .. " (" .. PSB.percent(PSB.currentCharge(saber)) .. " %)"
         local opt = context:addOption(label, player, onRemove, saber)
-        opt.iconTexture = getTexture("Item_PSB_SaberCell")
+        opt.iconTexture = getTexture(CELL_ICON)
         return
     end
 
     local cells = player:getInventory():getAllTypeRecurse(PSB.CELL)
     local opt = context:addOption(getText("ContextMenu_PSB_InsertCell"))
-    opt.iconTexture = getTexture("Item_PSB_SaberCell")
+    opt.iconTexture = getTexture(CELL_ICON)
     if cells:isEmpty() then
         opt.notAvailable = true
         local tip = ISInventoryPaneContextMenu.addToolTip()

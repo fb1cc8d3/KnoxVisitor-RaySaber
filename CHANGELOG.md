@@ -2,6 +2,22 @@
 
 Légende des tests en jeu : ✅ vérifié · ❌ problème · ⏳ pas encore testé
 
+## 0.2.14 — 2027-01-01
+
+**Les lignes *Insérer une cellule* et *Retirer la cellule* du menu du sabre n'avaient pas d'icône.** Elles montrent
+maintenant celle de la cellule.
+
+### Technique
+- `getTexture("Item_PSB_SaberCell")` rend `nil` : l'image d'un mod ne se trouve que par son chemin depuis `media/`, même
+  quand un objet l'affiche déjà comme icône. Seules les images du jeu se trouvent par leur nom court (mesuré sur 42.23.0).
+  `PSB_Client.lua` cherche maintenant `media/textures/Item_PSB_SaberCell.png`.
+- Trouvé par le contrôle `texture-short-name` de pz-modkit 0.5.176.
+- Essai hors jeu `dev/test_saber.lua` : l'icône des deux lignes est vérifiée par son chemin. Avec l'ancien appel, le banc échoue.
+
+### Tests en jeu
+- ✅ 01/01/2027, 42.23.0, solo, serveur dédié (bob) et partie hébergée (admin) : *Insérer une cellule* puis, la cellule
+  mise, *Retirer la cellule (100 %)* montrent l'icône de la cellule (32x32), vue à l'image. Aucune erreur Lua.
+
 ## 0.2.13 — 2026-12-28
 
 **Sur un serveur, une cellule retirée pouvait rester affichée dans le sabre jusqu'à la reconnexion.** Avec une mauvaise connexion,
